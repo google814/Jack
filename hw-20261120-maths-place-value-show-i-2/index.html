@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#7c3aed">
+<title>Show it 4 Ways ⚽</title>
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="icon" href="../icons/icon-192.png" sizes="192x192">
+<meta name="apple-mobile-web-app-title" content="Show it 4 Ways">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Segoe UI", "Comic Sans MS", "Helvetica Neue", Arial, sans-serif;
+    background: linear-gradient(160deg, #2e1065 0%, #7c3aed 52%, #2e1065 100%);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    --tc: #2563eb;   /* ten rods */
+    --oc: #f59e0b;   /* one cubes */
+  }
+
+  /* ---------- Header ---------- */
+  header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    padding-top: calc(10px + env(safe-area-inset-top));
+    background: rgba(0,0,0,.24);
+  }
+  header .home {
+    text-decoration: none;
+    color: #fff;
+    font-size: 1.6rem;
+    line-height: 1;
+    padding: 6px 10px;
+    border-radius: 12px;
+    background: rgba(255,255,255,.15);
+  }
+  header h1 { font-size: clamp(1.1rem, 3.2vw, 1.6rem); flex: 0 1 auto; min-width: 0; }
+  @media (max-width: 620px) { header h1 { display: none; } }
+  #half {
+    font-size: clamp(.75rem, 2vw, .95rem);
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(0,0,0,.3);
+    white-space: nowrap;
+  }
+  #score {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  #score .ball.new { display: inline-block; animation: bounceIn .8s ease; }
+  #score .count { font-weight: 800; font-size: 1.3rem; margin-left: 6px; }
+  @keyframes bounceIn {
+    0% { transform: scale(0) rotate(-40deg); }
+    60% { transform: scale(1.4) rotate(10deg); }
+    100% { transform: scale(1) rotate(0); }
+  }
+  #settingsBtn {
+    background: none; border: none; color: #fff;
+    font-size: 1.2rem; opacity: .45; cursor: pointer; padding: 6px;
+  }
+
+  /* ---------- Stage ---------- */
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(8px, 1.8vh, 18px);
+    padding: clamp(8px, 1.8vh, 20px) 10px calc(clamp(10px, 2.2vh, 22px) + env(safe-area-inset-bottom));
+    text-align: center;
+  }
+  .hidden { display: none !important; }
+  .card, .box, .btn, .chip, .home { touch-action: manipulation; }
+  .lead { font-size: clamp(1.05rem, 2.8vmin, 1.5rem); font-weight: 700; }
+
+  /* ---------- Base ten blocks ---------- */
+  .bt {
+    display: inline-flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: calc(var(--u) * .9);
+  }
+  .bt .rods { display: flex; gap: calc(var(--u) * .5); align-items: flex-end; }
+  .bt .cubes {
+    display: grid;
+    grid-template-columns: repeat(2, var(--u));
+    grid-auto-rows: var(--u);
+    gap: calc(var(--u) * .3);
+    align-content: end;
+  }
+  .rod {
+    display: block;
+    width: calc(var(--u) * 1.05);
+    height: calc(var(--u) * 10);
+    border-radius: 3px;
+    background:
+      repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--u) - 1px), rgba(0,0,0,.3) calc(var(--u) - 1px), rgba(0,0,0,.3) var(--u)),
+      linear-gradient(90deg, #60a5fa, var(--tc) 60%, #1d4ed8);
+    box-shadow: 2px 2px 0 rgba(0,0,0,.25);
+  }
+  .cube {
+    display: block;
+    width: var(--u);
+    height: var(--u);
+    border-radius: 3px;
+    background: linear-gradient(135deg, #fde68a, var(--oc) 55%, #d97706);
+    box-shadow: 2px 2px 0 rgba(0,0,0,.25);
+  }
+  .rod.lit, .cube.lit { outline: 3px solid #e11d48; outline-offset: 2px; }
+
+  /* ---------- The mat: show it 4 ways ---------- */
+  #mat {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(8px, 1.6vmin, 14px);
+    width: min(96vw, 680px);
+  }
+  @media (min-aspect-ratio: 5/4) {
+    #mat { grid-template-columns: repeat(4, 1fr); width: min(96vw, 1080px); }
+  }
+  .box {
+    --u: clamp(5px, 1.1vh, 10px);
+    position: relative;
+    height: clamp(98px, 19vh, 176px);
+    border-radius: 20px;
+    background: #fff;
+    color: #1e293b;
+    border: 5px solid var(--bc);
+    box-shadow: 0 6px 0 rgba(0,0,0,.25);
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 4px 6px 6px;
+    overflow: hidden;
+  }
+  .box .lbl {
+    font-size: clamp(.72rem, 2vmin, 1rem);
+    font-weight: 800;
+    color: var(--bc);
+    white-space: nowrap;
+    line-height: 1.3;
+  }
+  .box .val {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    line-height: 1.05;
+    min-height: 0;
+  }
+  .box[data-way="num"]  { --bc: #ca8a04; }
+  .box[data-way="base"] { --bc: #2563eb; }
+  .box[data-way="exp"]  { --bc: #16a34a; }
+  .box[data-way="word"] { --bc: #db2777; }
+  .box[data-way="num"] .val  { font-size: clamp(2.4rem, 9vmin, 4.6rem); }
+  .box[data-way="exp"] .val  { font-size: clamp(1.2rem, 4.2vmin, 2.2rem); white-space: nowrap; }
+  .box[data-way="word"] .val { font-size: clamp(1.25rem, 4.6vmin, 2.4rem); }
+  .box.active {
+    border-style: dashed;
+    box-shadow: 0 0 0 5px rgba(253,224,71,.9), 0 6px 0 rgba(0,0,0,.25);
+    animation: pulse 1.2s ease infinite;
+  }
+  .box.active .val { color: #94a3b8; font-size: clamp(2.2rem, 8vmin, 4rem); }
+  .box.done .val { animation: bounceIn .5s ease; }
+  .box.given { background: #fefce8; }
+  .box.saying { box-shadow: 0 0 0 6px #fde047, 0 6px 0 rgba(0,0,0,.25); }
+  @keyframes pulse {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+  }
+
+  /* ---------- Choice cards ---------- */
+  #choices {
+    display: flex;
+    gap: clamp(8px, 2vmin, 16px);
+    justify-content: center;
+    width: min(96vw, 680px);
+  }
+  .card {
+    --u: clamp(5px, 1.05vh, 10px);
+    flex: 1 1 0;
+    max-width: 210px;
+    min-height: clamp(86px, 16vh, 150px);
+    border: none;
+    border-bottom: 7px solid rgba(0,0,0,.28);
+    border-radius: 20px;
+    background: #f5f3ff;
+    color: #1e293b;
+    font-family: inherit;
+    font-weight: 900;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 6px;
+  }
+  .card:active { transform: translateY(4px); border-bottom-width: 3px; }
+  .card.num  { font-size: clamp(2.2rem, 8vmin, 4rem); }
+  .card.exp  { font-size: clamp(1.3rem, 4.8vmin, 2.4rem); white-space: nowrap; }
+  .card.word { font-size: clamp(1.1rem, 4.4vmin, 2.2rem); }
+  .card.heard { outline: 5px solid #fde047; outline-offset: 3px; background: #fefce8; }
+  .card.wrong { background: #fecaca; opacity: .55; animation: shake .4s ease; }
+  .card.glow { outline: 6px solid #4ade80; outline-offset: 3px; animation: pulse 1s ease infinite; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-10px); }
+    75% { transform: translateX(10px); }
+  }
+
+  /* ---------- Buttons ---------- */
+  .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .btn {
+    font-family: inherit;
+    font-weight: 800;
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+    padding: clamp(11px, 2vh, 17px) clamp(20px, 5vw, 40px);
+    font-size: clamp(1rem, 2.8vmin, 1.4rem);
+    box-shadow: 0 8px 0 rgba(0,0,0,.25);
+    background: linear-gradient(145deg, #8b5cf6, #6d28d9);
+  }
+  .btn:active { transform: translateY(5px); box-shadow: 0 3px 0 rgba(0,0,0,.25); }
+  .btn.big { background: linear-gradient(145deg, #f59e0b, #d97706); }
+  .btn.quiet {
+    background: rgba(0,0,0,.32);
+    box-shadow: none;
+    font-size: clamp(.9rem, 2.2vmin, 1.15rem);
+    padding: clamp(10px, 1.6vh, 14px) clamp(16px, 4vw, 30px);
+  }
+
+  /* ---------- Board ---------- */
+  #boardBox { display: flex; flex-direction: column; align-items: center; gap: clamp(10px, 2vh, 18px); }
+  #boardTitle { font-size: clamp(1.5rem, 5.6vmin, 2.8rem); font-weight: 800; }
+  #board {
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(6px, 1.4vmin, 12px);
+    justify-content: center;
+    max-width: 720px;
+  }
+  .chip {
+    font-family: inherit;
+    font-size: clamp(1.05rem, 3vmin, 1.5rem);
+    font-weight: 900;
+    padding: clamp(8px, 1.6vh, 14px) clamp(12px, 2.6vw, 20px);
+    border-radius: 16px;
+    border: 3px solid #fde047;
+    background: #fff;
+    color: #1e293b;
+    cursor: pointer;
+  }
+  .chip small { display: block; font-size: .6em; font-weight: 700; opacity: .65; }
+  .chip.saying { outline: 4px solid #fde047; outline-offset: 3px; }
+
+  /* ---------- Overlays ---------- */
+  #startOverlay, #settingsPanel { position: fixed; z-index: 60; }
+  #startOverlay {
+    inset: 0;
+    background: linear-gradient(160deg, #2e1065 0%, #7c3aed 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(16px, 4vh, 34px);
+    text-align: center;
+    padding: 24px;
+  }
+  #startOverlay h2 { font-size: clamp(1.5rem, 6vmin, 2.8rem); }
+  #startOverlay p { max-width: 30ch; opacity: .92; font-size: clamp(.95rem, 2.4vmin, 1.2rem); line-height: 1.5; }
+  #playBtn { font-size: clamp(1.6rem, 5vmin, 2.6rem); padding: clamp(16px, 3vh, 26px) clamp(34px, 8vw, 64px); }
+  #settingsPanel {
+    top: 58px; right: 12px;
+    background: #fff; color: #1e293b;
+    border-radius: 16px; padding: 16px;
+    box-shadow: 0 12px 32px rgba(0,0,0,.4);
+    display: flex; flex-direction: column; gap: 10px; font-size: .95rem;
+  }
+  #settingsPanel button {
+    font-family: inherit; font-size: .95rem; padding: 8px 12px;
+    border-radius: 10px; border: 1px solid #cbd5e1; background: #f1f5f9; cursor: pointer;
+  }
+
+  .confetti {
+    position: fixed;
+    top: -6vh;
+    font-size: 2rem;
+    animation: fall linear forwards;
+    pointer-events: none;
+    z-index: 40;
+  }
+  @keyframes fall { to { transform: translateY(112vh) rotate(360deg); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="home" href="../" title="All games">🏠</a>
+  <h1>Show it 4 ways</h1>
+  <span id="half">Kick off</span>
+  <div id="score"></div>
+  <button id="settingsBtn" title="Settings">⚙</button>
+</header>
+
+<main>
+  <p class="lead hidden" id="lead"></p>
+
+  <div id="mat" class="hidden">
+    <button class="box" type="button" data-way="num"><span class="lbl">🔢 Numerals</span><span class="val"></span></button>
+    <button class="box" type="button" data-way="base"><span class="lbl">🧱 Base ten</span><span class="val"></span></button>
+    <button class="box" type="button" data-way="exp"><span class="lbl">➕ Expanded equation</span><span class="val"></span></button>
+    <button class="box" type="button" data-way="word"><span class="lbl">✏️ Writing</span><span class="val"></span></button>
+  </div>
+
+  <div id="choices" class="hidden"></div>
+
+  <div class="row hidden" id="btnRow">
+    <button class="btn quiet" id="sayBtn">🔊 Say it again</button>
+    <button class="btn quiet" id="countBtn">🔊 Count with me</button>
+    <button class="btn big" id="nextBtn">Next ➜</button>
+  </div>
+
+  <div id="boardBox" class="hidden">
+    <div id="boardTitle"></div>
+    <p id="boardText" class="lead"></p>
+    <div id="board"></div>
+    <div class="row">
+      <button class="btn quiet" id="boardSayBtn">🔊 Say them all</button>
+      <button class="btn big" id="boardBtn"></button>
+    </div>
+  </div>
+</main>
+
+<div id="startOverlay">
+  <h2>⚽ Show it 4 ways ⚽</h2>
+  <p>Numerals · Base ten · Expanded equation · Writing<br>14 · 🧱 · 14 = 10 + 4 · fourteen</p>
+  <button id="playBtn" class="btn big">▶ Kick off</button>
+</div>
+
+<div id="settingsPanel" class="hidden">
+  <label><input type="checkbox" id="slowToggle"> Slower talking</label>
+  <button id="resetBtn">Reset score</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ================= Homework =================
+     Maths - Place Value - Show it 4 ways.
+     "I can show numbers in numerals, using base ten, expanded equation and
+      writing."
+
+     The mat has the four boxes of the worksheet: Numerals (14), Base ten
+     (one ten rod and four one cubes), Expanded equation (14 = 10 + 4) and
+     Writing (fourteen). A match starts with an example (sixteen shown four
+     ways), then every number from 11 to 20 comes once, in a shuffled order.
+     First half: the numeral is given; he finds the base ten blocks, the
+     expanded equation and the written word. Second half: the base ten blocks
+     are given; he counts them and finds the numeral, then the equation and
+     the word. Each box is picked from three cards; the wrong cards are the
+     real mistakes (digits swapped, fourteen/forty, 1 + 4 instead of 10 + 4,
+     the ten forgotten). Word cards are read out on the first tap and chosen
+     on the second, because he cannot read yet. After two wrong taps the
+     right card glows. One football ⚽ for every number shown four ways. */
+
+  var CONFETTI = ['⚽', '⭐', '🎉', '🌟', '🟦', '🟧'];
+
+  /* ==== TEXT-CORE ====
+     Everything the game can say is built in here and nowhere else. It touches
+     no DOM, so the phrase list for the clips can be generated straight out of
+     this block. Nothing in here is random: the cards a round shows are picked
+     outside from candidates() below. */
+
+  var NUMBERS = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+  var ROUNDS_PER_HALF = 5;
+  var EXAMPLE_N = 16;
+  var MAX_RODS = 5;             /* a base ten card never shows more than five tens */
+
+  var WAYS = ['num', 'base', 'exp', 'word'];
+  var WAY_NAME = { num: 'Numerals', base: 'Base ten', exp: 'Expanded equation', word: 'Writing' };
+
+  var ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven',
+              'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen',
+              'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+  var TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function tensOf(n) { return Math.floor(n / 10); }
+  function onesOf(n) { return n % 10; }
+  /* 0..99 in words: "fourteen", "forty", "forty-one" */
+  function W(n) {
+    if (n < 20) return ONES[n];
+    var o = onesOf(n);
+    return TENS[tensOf(n)] + (o ? '-' + ONES[o] : '');
+  }
+
+  /* the cards: { v } for numerals, base ten and writing, { a, b, v } for
+     an expanded equation (a + b) */
+  function rightChoice(way, n) {
+    if (way === 'exp') return { a: tensOf(n) * 10, b: onesOf(n), v: n };
+    return { v: n };
+  }
+  function choiceKey(way, c) { return way === 'exp' ? c.a + '+' + c.b : String(c.v); }
+
+  /* Every wrong card a number can get, the most typical mistake first. */
+  function candidates(way, n) {
+    var t = tensOf(n), o = onesOf(n), raw = [], out = [], seen = {};
+    seen[choiceKey(way, rightChoice(way, n))] = 1;
+    if (way === 'num') {
+      raw = [o * 10 + t, n + 1, n - 1, n + 10, n - 10];
+    } else if (way === 'base') {
+      raw = [o * 10 + t, o > 0 ? o : t, n + 1, n - 1, n + 10];
+    } else if (way === 'word') {
+      if (t === 1) raw = [o * 10, o * 10 + 1, o, n + 1, n - 1];
+      else if (o === 0) raw = [10 + t, t, n + 1, n - 1];
+      else raw = [o * 10 + t, 10 + o, n + 1, n - 1];
+    } else {
+      raw = [{ a: t, b: o }];
+      if (o > 0) raw.push({ a: o * 10, b: t });
+      if (o < 9) raw.push({ a: t * 10, b: o + 1 });
+      if (o > 0) raw.push({ a: t * 10, b: o - 1 });
+      raw.push({ a: (t + 1) * 10, b: o });
+    }
+    for (var i = 0; i < raw.length; i++) {
+      var c = way === 'exp' ? { a: raw[i].a, b: raw[i].b, v: raw[i].a + raw[i].b } : { v: raw[i] };
+      if (c.v < 1 || c.v > 99) continue;
+      if (way === 'base' && tensOf(c.v) > MAX_RODS) continue;
+      var k = choiceKey(way, c);
+      if (seen[k]) continue;
+      seen[k] = 1;
+      out.push(c);
+    }
+    return out;
+  }
+
+  /* "one ten", "two tens", "four ones" */
+  function tensWord(t) { return W(t) + (t === 1 ? ' ten' : ' tens'); }
+  function onesWord(o) { return W(o) + (o === 1 ? ' one' : ' ones'); }
+  function partsSay(v) { return tensWord(tensOf(v)) + ' and ' + onesWord(onesOf(v)); }
+  /* "fourteen equals ten plus four" */
+  function equationSay(n) { return W(n) + ' equals ' + W(tensOf(n) * 10) + ' plus ' + W(onesOf(n)); }
+  /* "One ten and four ones make fourteen." */
+  function makeSay(n) { return cap(partsSay(n)) + ' make ' + W(n) + '.'; }
+
+  /* what a card says when it is heard */
+  function cardSay(way, c) {
+    if (way === 'base') return cap(partsSay(c.v)) + '.';
+    if (way === 'exp') return cap(W(c.a)) + ' plus ' + W(c.b) + '.';
+    return cap(W(c.v)) + '.';
+  }
+
+  /* a box on the mat: "Base ten, one ten and four ones." / "Writing." */
+  function boxSay(way, n) {
+    if (n === null) return WAY_NAME[way] + '.';
+    if (way === 'base') return WAY_NAME[way] + ', ' + partsSay(n) + '.';
+    if (way === 'exp') return WAY_NAME[way] + ', ' + equationSay(n) + '.';
+    return WAY_NAME[way] + ', ' + W(n) + '.';
+  }
+  function fourWaysSay(n) {
+    return boxSay('num', n) + ' ' + boxSay('base', n) + ' ' + boxSay('exp', n) + ' ' + boxSay('word', n);
+  }
+
+  var TAP_TO_HEAR_SAY = 'Tap a word to hear it. Tap it again to choose it.';
+  function askSay(way, n, help) {
+    if (way === 'num') return 'Numerals. Which number is it?';
+    if (way === 'base') return 'Base ten. Find the tens and ones.';
+    if (way === 'exp') return 'Expanded equation. Tens plus ones.';
+    return 'Writing. Find the word ' + W(n) + '.' + (help ? ' ' + TAP_TO_HEAR_SAY : '');
+  }
+
+  /* a round starts: half 1 gives the numeral, half 2 the base ten blocks */
+  function startSay(half, n) {
+    return half === 1 ? 'Here is the number ' + W(n) + '. Show it four ways!'
+                      : 'Here are some base ten blocks. Count the tens and ones.';
+  }
+
+  function yesSay(way, n) {
+    if (way === 'base') return 'Yes! ' + cap(partsSay(n)) + '.';
+    if (way === 'exp') return 'Yes! ' + cap(equationSay(n)) + '.';
+    if (way === 'word') return 'Yes! That says ' + W(n) + '.';
+    return 'Yes! ' + cap(W(n)) + '.';
+  }
+
+  /* a wrong card: what it really shows */
+  function wrongSay(way, c) {
+    if (way === 'base') return 'That is ' + partsSay(c.v) + '.';
+    if (way === 'exp') return cap(W(c.a)) + ' plus ' + W(c.b) + ' makes ' + W(c.v) + '.';
+    return 'Not ' + W(c.v) + '.';
+  }
+  var TRY_AGAIN_SAY = 'Try again.';
+  /* second wrong card: how the number is made, and the right card glows */
+  function hintSay(way, n) {
+    var tail = ' Tap the glowing one.';
+    if (way === 'num') return makeSay(n) + tail;
+    if (way === 'base') return cap(W(n)) + ' is ' + partsSay(n) + '.' + tail;
+    if (way === 'exp') return cap(equationSay(n)) + '.' + tail;
+    return 'This one says ' + W(n) + '.' + tail;
+  }
+
+  function goalSay(n) { return 'Goal! You showed ' + W(n) + ' four ways.'; }
+
+  var INTRO_SAY = 'Show it four ways! Numerals, base ten, expanded equation and writing.';
+  var EXAMPLE_SAY = 'Here is an example.';
+  var YOUR_TURN_SAY = 'Now it is your turn!';
+
+  function halfTimeSay(k) {
+    return 'Half time! You showed ' + W(k) + ' numbers four ways. ' +
+           'In the second half, count the base ten blocks first.';
+  }
+  function fullTimeSay(k) {
+    return 'Full time! You scored ' + W(k) + ' goals. ' +
+           'You can show numbers in numerals, using base ten, expanded equation and writing. Brilliant!';
+  }
+
+  function norm(t) { return String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); }
+  function bare(t) { return norm(t).replace(/[.!?]+$/, ''); }
+
+  /* A line is spoken segment by segment, split after . ! ? and a space, and
+     every segment is its own clip. Written out by hand because a lookbehind
+     regex would not parse on older phones. */
+  function segments(text) {
+    var t = norm(text), out = [], buf = '', i = 0;
+    while (i < t.length) {
+      var ch = t.charAt(i);
+      buf += ch;
+      i++;
+      if ((ch === '.' || ch === '!' || ch === '?') && /\s/.test(t.charAt(i))) {
+        while (i < t.length && /\s/.test(t.charAt(i))) i++;
+        if (buf.trim()) out.push(buf.trim());
+        buf = '';
+      }
+    }
+    if (buf.trim()) out.push(buf.trim());
+    return out;
+  }
+
+  /* every line the game can play, one segment per entry */
+  function phraseList() {
+    var out = [], seen = {}, i, j, k, n, way, cs, list;
+    function add(s) { var b = bare(s); if (b && !seen[b]) { seen[b] = 1; out.push(s); } }
+    function addAll(text) { var p = segments(text); for (var q = 0; q < p.length; q++) add(p[q]); }
+    addAll(INTRO_SAY);
+    addAll(EXAMPLE_SAY);
+    addAll(YOUR_TURN_SAY);
+    addAll(TAP_TO_HEAR_SAY);
+    addAll(TRY_AGAIN_SAY);
+    for (k = 1; k <= 20; k++) add(W(k));                  /* counting the blocks */
+    for (i = 0; i < WAYS.length; i++) addAll(boxSay(WAYS[i], null));
+    list = NUMBERS.concat([EXAMPLE_N]);
+    for (j = 0; j < list.length; j++) {
+      n = list[j];
+      addAll(startSay(1, n));
+      addAll(startSay(2, n));
+      addAll(goalSay(n));
+      addAll(fourWaysSay(n));
+      addAll(makeSay(n));
+      for (i = 0; i < WAYS.length; i++) {
+        way = WAYS[i];
+        addAll(askSay(way, n, true));
+        addAll(askSay(way, n, false));
+        addAll(yesSay(way, n));
+        addAll(hintSay(way, n));
+        addAll(boxSay(way, n));
+        if (way === 'word') addAll(cardSay(way, rightChoice(way, n)));   /* word cards are heard first */
+        cs = candidates(way, n);
+        for (k = 0; k < cs.length; k++) {
+          if (way === 'word') addAll(cardSay(way, cs[k]));
+          addAll(wrongSay(way, cs[k]));
+        }
+      }
+    }
+    for (k = 0; k <= ROUNDS_PER_HALF * 2; k++) {
+      addAll(halfTimeSay(k));
+      addAll(fullTimeSay(k));
+    }
+    return out;
+  }
+  /* ==== END TEXT-CORE ==== */
+
+  if (typeof window === 'undefined') return;
+  window.__phrases = phraseList;
+
+  /* ================= State ================= */
+  var SCORE_KEY = 'jackHw_hw20261120mathsplacevalueshowi2';
+  var SLOW_KEY  = 'jackHw_hw20261120mathsplacevalueshowi2_slow';
+
+  var footballs = parseInt(localStorage.getItem(SCORE_KEY) || '0', 10) || 0;
+  var slow      = localStorage.getItem(SLOW_KEY) === 'yes';
+
+  var half = 1;
+  var round = 0;
+  var queue = [];          /* the ten numbers of this match */
+  var done = [];           /* numbers finished this match */
+  var n = null;            /* the number on the mat */
+  var given = 'num';       /* the way that is shown at the start */
+  var order = [];          /* the ways he fills in, in this order */
+  var stepIdx = 0;
+  var filled = {};         /* way -> true once it shows on the mat */
+  var cards = [];          /* [{ c, el }] for the step */
+  var heardKey = null;     /* writing: the card read out by the first tap */
+  var attempts = 0;
+  var busy = false;
+  var wordHelpGiven = false;
+  var mode = 'start';      /* start | example | round | finished | board */
+  var flowToken = 0;       /* cancels a talking sequence */
+  var countToken = 0;      /* cancels counting out loud */
+  var lastLine = '';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var els = {
+    score: $('score'), half: $('half'), lead: $('lead'),
+    mat: $('mat'), choices: $('choices'), btnRow: $('btnRow'),
+    sayBtn: $('sayBtn'), countBtn: $('countBtn'), nextBtn: $('nextBtn'),
+    boardBox: $('boardBox'), boardTitle: $('boardTitle'), boardText: $('boardText'),
+    board: $('board'), boardSayBtn: $('boardSayBtn'), boardBtn: $('boardBtn'),
+    startOverlay: $('startOverlay'), playBtn: $('playBtn'),
+    settingsBtn: $('settingsBtn'), settingsPanel: $('settingsPanel'),
+    slowToggle: $('slowToggle'), resetBtn: $('resetBtn')
+  };
+  var BOXES = {};
+  WAYS.forEach(function (w) { BOXES[w] = els.mat.querySelector('[data-way="' + w + '"]'); });
+
+  function save() {
+    localStorage.setItem(SCORE_KEY, String(footballs));
+    localStorage.setItem(SLOW_KEY, slow ? 'yes' : 'no');
+  }
+
+  /* ================= Voice =================
+     He cannot read yet, so every line is spoken. The browser's own voice
+     sounds like a computer, so every line is pre-rendered with a neural
+     en-GB voice (tools/build-audio.py) and played back through Web Audio,
+     segment by segment. speechSynthesis is only the fallback for a segment
+     that has no clip. speak() calls done() when the line has finished — with
+     a timer as a safety net, because iOS does not always fire onend. */
+  var hasSpeech = 'speechSynthesis' in window;
+  var hasAudio = !!(window.AudioContext || window.webkitAudioContext);
+  var hasTTS = hasSpeech || hasAudio;
+  var voice = null;
+
+  var CLIP_DIR = '../audio/hw-20261120-maths-place-value-show-i-2/';
+  var clips = null;          /* exact line -> mp3 file */
+  var clipsLoose = null;     /* the same without a final . ! ? */
+  var buffers = {};          /* file -> decoded AudioBuffer */
+  var spans = {};            /* file -> { start, dur }: the speech inside the clip */
+  var loading = {};          /* file -> in-flight promise */
+  var actx = null;
+  var sources = [];          /* clips still playing */
+  var speakToken = 0;        /* cancels a line that has been talked over */
+  window.__clipPlays = 0;    /* handy when checking the page is really using clips */
+  window.__clipMisses = [];  /* segments that had to fall back to speechSynthesis */
+
+  var clipsReady = (function () {
+    var load = (typeof fetch === 'function')
+      ? fetch(CLIP_DIR + 'manifest.json')
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (m) {
+            if (!m || !m.clips) return;
+            clips = m.clips;
+            clipsLoose = {};
+            for (var k in clips) {
+              var b = bare(k);
+              if (!(b in clipsLoose)) clipsLoose[b] = clips[k];
+            }
+          })
+          .catch(function () { /* no clips: Web Speech carries the game */ })
+      : Promise.resolve();
+    /* never let a stuck download keep the game silent */
+    return Promise.race([load, new Promise(function (res) { setTimeout(res, 3000); })]);
+  })();
+
+  function clipFor(text) {
+    var t = norm(text);
+    if (!t || !clips) return null;
+    return clips[t] || (clipsLoose ? clipsLoose[bare(t)] : null) || null;
+  }
+
+  /* iOS only starts audio inside a real tap: the context is made on the first
+     pointer down (the ▶ button) and resumed on every tap after that. */
+  function audioReady() {
+    if (!hasAudio) return null;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!actx) {
+      try { actx = new AC(); } catch (e) { hasAudio = false; return null; }
+    }
+    if (actx.state === 'suspended' && actx.resume) { try { actx.resume(); } catch (e) {} }
+    return actx;
+  }
+  document.addEventListener('pointerdown', audioReady, true);
+  document.addEventListener('touchstart', audioReady, true);
+
+  /* Every clip comes with a little silence in front and a longer tail behind.
+     Played back to back that is a robot pause, so only the speech is played
+     and the gap between two clips is a breath (GAP_MS). */
+  var GAP_MS = 170;
+  function speechSpan(buf) {
+    var d = buf.getChannelData(0), n = d.length, rate = buf.sampleRate;
+    var floor = 0.006;                         /* about -45 dB */
+    var a = 0, b = n - 1;
+    while (a < n && Math.abs(d[a]) < floor) a++;
+    while (b > a && Math.abs(d[b]) < floor) b--;
+    if (a >= b) return { start: 0, dur: buf.duration };
+    a = Math.max(0, a - Math.floor(rate * 0.04));
+    b = Math.min(n - 1, b + Math.floor(rate * 0.08));    /* the fade of the last sound */
+    return { start: a / rate, dur: (b - a + 1) / rate };
+  }
+
+  function loadClip(file) {
+    if (buffers[file]) return Promise.resolve(buffers[file]);
+    if (loading[file]) return loading[file];
+    if (!actx) {
+      if (typeof fetch === 'function') fetch(CLIP_DIR + file).catch(function () {});
+      return Promise.reject(new Error('no audio yet'));
+    }
+    var ac = audioReady();
+    if (!ac) return Promise.reject(new Error('no audio yet'));
+    loading[file] = fetch(CLIP_DIR + file)
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.arrayBuffer(); })
+      .then(function (ab) {
+        return new Promise(function (res, rej) {
+          var p = ac.decodeAudioData(ab, res, rej);
+          if (p && p.then) p.then(res, rej);
+        });
+      })
+      .then(function (buf) { buffers[file] = buf; spans[file] = speechSpan(buf); delete loading[file]; return buf; },
+            function (e) { delete loading[file]; throw e; });
+    return loading[file];
+  }
+
+  /* warm the clips so a tap answers at once */
+  function preload(list) {
+    if (!list || !list.length) return;
+    clipsReady.then(function () {
+      for (var i = 0; i < list.length; i++) {
+        var parts = segments(list[i]);
+        for (var j = 0; j < parts.length; j++) {
+          var f = clipFor(parts[j]);
+          if (f && !buffers[f]) loadClip(f).catch(function () {});
+        }
+      }
+    });
+  }
+
+  function pickVoice() {
+    if (!hasSpeech) return;
+    var vs = speechSynthesis.getVoices();
+    var en = vs.filter(function (v) { return /^en([-_]|$)/i.test(v.lang); });
+    var gb = en.filter(function (v) { return /GB/i.test(v.lang); });
+    var find = function (list, re) {
+      for (var i = 0; i < list.length; i++) if (re.test(list[i].name)) return list[i];
+      return null;
+    };
+    var female = /(Sonia|Libby|Hazel|Serena|Kate|Martha|Stephanie|Fiona|Samantha|Karen|Moira)/i;
+    var good = /(Enhanced|Premium|Natural)/i;
+    voice =
+      find(gb, good) ||
+      find(gb, /Google UK English Female/i) ||
+      find(gb, female) || gb[0] ||
+      find(en, good) || find(en, female) || en[0] || null;
+  }
+
+  function stopSpeaking() {
+    speakToken++;
+    for (var i = 0; i < sources.length; i++) {
+      try { sources[i].onended = null; sources[i].stop(0); } catch (e) {}
+    }
+    sources = [];
+    if (hasSpeech) { try { speechSynthesis.cancel(); } catch (e) {} }
+  }
+
+  /* the fallback: only used for a segment that has no clip */
+  function say(text, my, done, rate) {
+    window.__clipMisses.push(text);
+    var factor = slow ? 1.25 : 1;
+    if (!hasSpeech) {
+      setTimeout(function () { if (my === speakToken && done) done(); }, (600 + text.length * 45) * factor);
+      return;
+    }
+    var finished = false;
+    var guard = null;
+    var fin = function () {
+      if (finished) return;
+      finished = true;
+      clearTimeout(guard);
+      if (my === speakToken && done) done();
+    };
+    try {
+      var u = new SpeechSynthesisUtterance(text);
+      if (voice) u.voice = voice;
+      u.lang = 'en-GB';
+      u.rate = (rate || 0.9) * (slow ? 0.8 : 1);
+      u.onend = fin;
+      u.onerror = fin;
+      guard = setTimeout(fin, (2500 + text.length * 110) * factor);
+      /* iOS Safari drops an utterance queued in the same tick as cancel() */
+      setTimeout(function () { if (my === speakToken) speechSynthesis.speak(u); }, 40);
+    } catch (e) { fin(); }
+  }
+
+  /* Plays a list of clip texts one after another, a breath between them.
+     `done` fires after the last one, unless something talked over it. */
+  function speakParts(parts, done, rate) {
+    stopSpeaking();
+    var my = speakToken;
+    parts = (parts || []).filter(Boolean);
+    if (!parts.length) { if (done) done(); return; }
+    if (!hasTTS) {
+      var len = parts.join(' ').length;
+      if (done) setTimeout(function () { if (my === speakToken) done(); }, (600 + len * 45) * (slow ? 1.25 : 1));
+      return;
+    }
+    clipsReady.then(function () {
+      if (my !== speakToken) return;
+      (function step(i) {
+        if (my !== speakToken) return;
+        if (i >= parts.length) { if (done) done(); return; }
+        var onward = function () { step(i + 1); };
+        var file = clipFor(parts[i]);
+        var ac = file ? audioReady() : null;
+        if (file && ac) {
+          loadClip(file).then(function (buf) {
+            if (my !== speakToken) return;
+            var src = ac.createBufferSource();
+            src.buffer = buf;
+            src.connect(ac.destination);
+            src.onended = function () {
+              var k = sources.indexOf(src);
+              if (k >= 0) sources.splice(k, 1);
+              if (my === speakToken) setTimeout(function () { if (my === speakToken) onward(); }, GAP_MS);
+            };
+            sources.push(src);
+            window.__clipPlays++;
+            var span = spans[file] || { start: 0, dur: buf.duration };
+            src.start(0, span.start, span.dur);
+          }, function () { say(parts[i], my, onward, rate); });
+        } else {
+          say(parts[i], my, onward, rate);
+        }
+      })(0);
+    });
+  }
+
+  /* one line, cut into its segments */
+  function speak(text, done, rate) {
+    speakParts(segments(text), done, rate);
+  }
+
+  if (hasSpeech) {
+    pickVoice();
+    if (speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', pickVoice);
+  }
+
+  function stopAll() {
+    flowToken++;
+    countToken++;
+    stopSpeaking();
+  }
+
+  /* Run a list of { act, say } one after another, each line waiting for
+     the one before it to finish. Anything else that talks stops it. */
+  function sequence(list) {
+    var token = ++flowToken;
+    (function next(i) {
+      if (token !== flowToken || i >= list.length) return;
+      var s = list[i];
+      if (s.act) s.act();
+      if (s.say) speak(s.say, function () { setTimeout(function () { next(i + 1); }, 300); }, s.rate);
+      else setTimeout(function () { next(i + 1); }, s.wait || 500);
+    })(0);
+  }
+
+  /* ================= Small helpers ================= */
+  function celebrate(count) {
+    for (var i = 0; i < count; i++) {
+      var c = document.createElement('span');
+      c.className = 'confetti';
+      c.textContent = CONFETTI[Math.floor(Math.random() * CONFETTI.length)];
+      c.style.left = (Math.random() * 100) + 'vw';
+      c.style.animationDuration = (1.6 + Math.random() * 1.8) + 's';
+      c.style.animationDelay = (Math.random() * 0.4) + 's';
+      document.body.appendChild(c);
+      setTimeout(function (el) { el.remove(); }.bind(null, c), 4200);
+    }
+  }
+
+  function renderScore(justScored) {
+    var html = '';
+    if (footballs <= 9) {
+      for (var i = 0; i < footballs; i++) {
+        html += '<span class="ball' + (justScored && i === footballs - 1 ? ' new' : '') + '">⚽</span>';
+      }
+    } else {
+      html = '<span class="ball' + (justScored ? ' new' : '') + '">⚽</span><span class="count">× ' + footballs + '</span>';
+    }
+    els.score.innerHTML = html;
+  }
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  /* ================= Screens ================= */
+  var ALL = ['lead', 'mat', 'choices', 'btnRow', 'boardBox'];
+  function show(list, buttons) {
+    ALL.forEach(function (id) { els[id].classList.toggle('hidden', list.indexOf(id) === -1); });
+    buttons = buttons || [];
+    ['sayBtn', 'countBtn', 'nextBtn'].forEach(function (id) {
+      els[id].classList.toggle('hidden', buttons.indexOf(id) === -1);
+    });
+  }
+
+  function talk(line, then) { lastLine = line; speak(line, then); }
+
+  /* ================= Drawing a number four ways ================= */
+  function baseHTML(v) {
+    var h = '<span class="bt"><span class="rods">', i;
+    for (i = 0; i < tensOf(v); i++) h += '<span class="rod"></span>';
+    h += '</span><span class="cubes">';
+    for (i = 0; i < onesOf(v); i++) h += '<span class="cube"></span>';
+    return h + '</span></span>';
+  }
+
+  /* what a box on the mat shows for the number */
+  function boxHTML(way, v) {
+    if (way === 'num') return String(v);
+    if (way === 'base') return baseHTML(v);
+    if (way === 'exp') return v + ' = ' + (tensOf(v) * 10) + ' + ' + onesOf(v);
+    return W(v);
+  }
+
+  /* what a card shows */
+  function cardHTML(way, c) {
+    if (way === 'num') return String(c.v);
+    if (way === 'base') return baseHTML(c.v);
+    if (way === 'exp') return c.a + ' + ' + c.b;
+    return W(c.v);
+  }
+
+  /* ================= The mat ================= */
+  function renderMat(fresh) {
+    WAYS.forEach(function (w) {
+      var box = BOXES[w];
+      box.classList.remove('active', 'done', 'given', 'saying');
+      var val = box.querySelector('.val');
+      if (filled[w]) {
+        val.innerHTML = boxHTML(w, n);
+        if (w === given && mode !== 'example') box.classList.add('given');
+        if (w === fresh) box.classList.add('done');
+      } else if (mode === 'round' && order[stepIdx] === w) {
+        box.classList.add('active');
+        val.textContent = '?';
+      } else {
+        val.textContent = '';
+      }
+    });
+    els.countBtn.classList.toggle('hidden', !(filled.base && (mode === 'round' || mode === 'finished')));
+  }
+
+  function tapBox(way) {
+    if (mode === 'start' || mode === 'board') return;
+    stopAll();
+    if (filled[way]) {
+      if (way === 'base') { countBlocks(); return; }
+      speak(boxSay(way, n));
+    } else if (mode === 'round' && order[stepIdx] === way) {
+      speak(askSay(way, n, way === 'word'));
+    } else {
+      speak(boxSay(way, null));
+    }
+  }
+
+  /* Count the blocks in the base ten box out loud: ten, eleven, twelve ... */
+  function countBlocks() {
+    if (!filled.base) return;
+    var token = ++countToken;
+    flowToken++;
+    var box = BOXES.base;
+    var pieces = [];
+    var rods = box.querySelectorAll('.rod'), cubes = box.querySelectorAll('.cube'), i;
+    for (i = 0; i < rods.length; i++) pieces.push(rods[i]);
+    for (i = 0; i < cubes.length; i++) pieces.push(cubes[i]);
+    for (i = 0; i < pieces.length; i++) pieces[i].classList.remove('lit');
+    var value = 0, k = 0;
+    (function tick() {
+      if (token !== countToken) return;
+      if (k >= pieces.length) {
+        setTimeout(function () {
+          if (token !== countToken) return;
+          for (var j = 0; j < pieces.length; j++) pieces[j].classList.remove('lit');
+          var revealed = mode !== 'round' || filled.num;
+          /* before he has found the numeral, the count ends on the last number only */
+          if (revealed) speak(makeSay(n));
+        }, 300);
+        return;
+      }
+      var p = pieces[k];
+      value += p.classList.contains('rod') ? 10 : 1;
+      p.classList.add('lit');
+      speak(W(value), null, 0.85);
+      k++;
+      setTimeout(tick, slow ? 1050 : 800);
+    })();
+  }
+
+  /* ================= Cards ================= */
+  function renderChoices() {
+    var way = order[stepIdx];
+    var cs = candidates(way, n);
+    var pick = [rightChoice(way, n), cs[0]].concat(shuffle(cs.slice(1)).slice(0, 1));
+    pick = shuffle(pick);
+    els.choices.innerHTML = '';
+    cards = [];
+    heardKey = null;
+    pick.forEach(function (c) {
+      var el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'card ' + way;
+      el.innerHTML = cardHTML(way, c);
+      var entry = { c: c, el: el };
+      el.addEventListener('click', function () { answer(entry); });
+      els.choices.appendChild(el);
+      cards.push(entry);
+    });
+  }
+
+  function isRight(way, c) { return choiceKey(way, c) === choiceKey(way, rightChoice(way, n)); }
+
+  function answer(entry) {
+    if (mode !== 'round' || busy) return;
+    var way = order[stepIdx];
+    var key = choiceKey(way, entry.c);
+    /* writing: the first tap reads the word, the second chooses it */
+    if (way === 'word' && heardKey !== key && !entry.el.classList.contains('glow')) {
+      stopAll();
+      heardKey = key;
+      cards.forEach(function (e) { e.el.classList.toggle('heard', e === entry); });
+      speak(cardSay(way, entry.c));
+      return;
+    }
+    stopAll();
+
+    if (!isRight(way, entry.c)) {
+      attempts++;
+      heardKey = null;
+      entry.el.classList.remove('wrong', 'heard');
+      void entry.el.offsetWidth;
+      entry.el.classList.add('wrong');
+      if (attempts >= 2) {
+        cards.forEach(function (e) { if (isRight(way, e.c)) e.el.classList.add('glow'); });
+        talk(wrongSay(way, entry.c) + ' ' + hintSay(way, n));
+      } else {
+        speak(wrongSay(way, entry.c) + ' ' + TRY_AGAIN_SAY);
+      }
+      return;
+    }
+
+    attempts = 0;
+    filled[way] = true;
+    stepIdx++;
+    if (stepIdx < order.length) {
+      var next = order[stepIdx];
+      var help = next === 'word' && !wordHelpGiven;
+      if (next === 'word') wordHelpGiven = true;
+      renderMat(way);
+      renderChoices();
+      els.lead.textContent = leadFor(next);
+      talk(yesSay(way, n) + ' ' + askSay(next, n, help));
+      return;
+    }
+    renderMat(way);
+    finishRound(way);
+  }
+
+  function leadFor(way) {
+    if (way === 'num') return '🔢 Which number is it?';
+    if (way === 'base') return '🧱 Find the tens and ones';
+    if (way === 'exp') return '➕ Tens + ones';
+    return '✏️ Find the word · tap twice';
+  }
+
+  /* ================= The example: sixteen shown four ways ================= */
+  function enterExample() {
+    stopAll();
+    mode = 'example';
+    n = EXAMPLE_N;
+    filled = {};
+    els.half.textContent = 'Example';
+    els.lead.textContent = 'Show it 4 ways 👀';
+    els.nextBtn.textContent = 'My turn ➜';
+    show(['lead', 'mat', 'btnRow'], ['sayBtn', 'nextBtn']);
+    playExample();
+  }
+
+  function fillStep(way) {
+    return {
+      act: function () {
+        filled[way] = true;
+        renderMat(way);
+        WAYS.forEach(function (w) { BOXES[w].classList.toggle('saying', w === way); });
+      },
+      say: boxSay(way, n)
+    };
+  }
+
+  function playExample() {
+    filled = {};
+    renderMat();
+    els.countBtn.classList.add('hidden');
+    sequence([
+      { say: INTRO_SAY },
+      { say: EXAMPLE_SAY },
+      fillStep('num'),
+      fillStep('base'),
+      fillStep('exp'),
+      fillStep('word'),
+      { act: function () { WAYS.forEach(function (w) { BOXES[w].classList.remove('saying'); }); },
+        say: YOUR_TURN_SAY }
+    ]);
+  }
+
+  /* ================= A round ================= */
+  function enterRound() {
+    stopAll();
+    mode = 'round';
+    busy = false;
+    n = queue[(half - 1) * ROUNDS_PER_HALF + round];
+    given = half === 1 ? 'num' : 'base';
+    order = half === 1 ? ['base', 'exp', 'word'] : ['num', 'exp', 'word'];
+    stepIdx = 0;
+    attempts = 0;
+    filled = {};
+    filled[given] = true;
+    els.half.textContent = (half === 1 ? 'First half · ' : 'Second half · ') + (round + 1) + '/' + ROUNDS_PER_HALF;
+    renderChoices();
+    els.lead.textContent = leadFor(order[0]);
+    show(['lead', 'mat', 'choices', 'btnRow'], ['sayBtn']);
+    renderMat();
+    var line = startSay(half, n) + ' ' + askSay(order[0], n, false);
+    lastLine = line;
+    setTimeout(function () { if (mode === 'round' && stepIdx === 0 && attempts === 0) speak(line); }, 300);
+  }
+
+  function finishRound() {
+    busy = true;
+    mode = 'finished';
+    done.push(n);
+    footballs++;
+    save();
+    renderScore(true);
+    celebrate(22);
+    els.lead.textContent = 'GOAL! ⚽ ' + n + ' shown 4 ways';
+    var last = round === ROUNDS_PER_HALF - 1;
+    els.nextBtn.textContent = last ? (half === 1 ? 'Half time ➜' : 'Full time ➜') : 'Next ➜';
+    show(['lead', 'mat', 'btnRow'], ['sayBtn', 'nextBtn']);
+    renderMat(order[order.length - 1]);
+    playGoal(true);
+  }
+
+  /* the four boxes light up one after another */
+  function playGoal(withGoal) {
+    var list = [];
+    if (withGoal) list.push({ say: goalSay(n) });
+    WAYS.forEach(function (w) {
+      list.push({
+        act: function () { WAYS.forEach(function (x) { BOXES[x].classList.toggle('saying', x === w); }); },
+        say: boxSay(w, n)
+      });
+    });
+    list.push({ act: function () { WAYS.forEach(function (x) { BOXES[x].classList.remove('saying'); }); } });
+    sequence(list);
+  }
+
+  function nextRound() {
+    stopAll();
+    if (mode === 'example') { half = 1; round = 0; enterRound(); return; }
+    round++;
+    if (round >= ROUNDS_PER_HALF) {
+      if (half === 1) enterHalfTime(); else enterFullTime();
+      return;
+    }
+    enterRound();
+  }
+
+  /* ================= Board ================= */
+  function renderBoard() {
+    els.board.innerHTML = '';
+    done.forEach(function (v, i) {
+      var b = document.createElement('button');
+      b.className = 'chip';
+      b.type = 'button';
+      b.innerHTML = v + ' = ' + (tensOf(v) * 10) + ' + ' + onesOf(v) + '<small>' + W(v) + '</small>';
+      b.addEventListener('click', function () { sayChip(i); });
+      els.board.appendChild(b);
+    });
+  }
+
+  function sayChip(i) {
+    stopAll();
+    var chips = els.board.querySelectorAll('.chip');
+    for (var c = 0; c < chips.length; c++) chips[c].classList.toggle('saying', c === i);
+    speak(fourWaysSay(done[i]), function () { if (chips[i]) chips[i].classList.remove('saying'); });
+  }
+
+  function sayAll() {
+    var chips = els.board.querySelectorAll('.chip');
+    var list = [];
+    done.forEach(function (v, i) {
+      list.push({
+        act: function () { for (var c = 0; c < chips.length; c++) chips[c].classList.toggle('saying', c === i); },
+        say: fourWaysSay(v)
+      });
+    });
+    list.push({ act: function () { for (var c = 0; c < chips.length; c++) chips[c].classList.remove('saying'); } });
+    sequence(list);
+  }
+
+  function enterHalfTime() {
+    mode = 'board';
+    half = 2;
+    round = 0;
+    els.half.textContent = 'Half time';
+    els.boardTitle.textContent = '📣 Half time!';
+    els.boardText.textContent = 'Next: count the base ten blocks first 🧱';
+    els.boardBtn.textContent = 'Second half ➜';
+    renderBoard();
+    show(['boardBox']);
+    speak(halfTimeSay(done.length));
+  }
+
+  function enterFullTime() {
+    mode = 'board';
+    half = 3;
+    els.half.textContent = 'Full time';
+    els.boardTitle.textContent = '🏆 Full time!';
+    els.boardText.textContent = done.length + ' numbers shown 4 ways · ' + done.length + ' ⚽';
+    els.boardBtn.textContent = 'Play again ⚽';
+    renderBoard();
+    show(['boardBox']);
+    celebrate(45);
+    speak(fullTimeSay(done.length));
+  }
+
+  /* ================= Match ================= */
+  function startMatch() {
+    stopAll();
+    queue = shuffle(NUMBERS);
+    done = [];
+    half = 1;
+    round = 0;
+    wordHelpGiven = false;
+    enterExample();
+  }
+
+  /* ================= Wiring ================= */
+  els.playBtn.addEventListener('click', function () {
+    audioReady();               /* iOS: the audio has to start inside this tap */
+    if (hasSpeech) {
+      pickVoice();
+      /* iOS: speech has to start inside this tap */
+      try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch (e) {}
+    }
+    preload(phraseList());
+    els.startOverlay.remove();
+    startMatch();
+  });
+
+  WAYS.forEach(function (w) {
+    BOXES[w].addEventListener('click', function () { tapBox(w); });
+  });
+
+  els.countBtn.addEventListener('click', function () {
+    stopAll();
+    countBlocks();
+  });
+  els.sayBtn.addEventListener('click', function () {
+    stopAll();
+    if (mode === 'example') playExample();
+    else if (mode === 'finished') playGoal(false);
+    else if (mode === 'round' && lastLine) speak(lastLine);
+  });
+  els.nextBtn.addEventListener('click', nextRound);
+
+  els.boardSayBtn.addEventListener('click', sayAll);
+  els.boardBtn.addEventListener('click', function () {
+    stopAll();
+    if (half === 2) enterRound();
+    else startMatch();
+  });
+
+  els.settingsBtn.addEventListener('click', function () {
+    els.settingsPanel.classList.toggle('hidden');
+  });
+  els.slowToggle.checked = slow;
+  els.slowToggle.addEventListener('change', function () {
+    slow = this.checked;
+    save();
+    els.settingsPanel.classList.add('hidden');
+  });
+  els.resetBtn.addEventListener('click', function () {
+    if (confirm('Reset all footballs?')) {
+      footballs = 0;
+      save();
+      renderScore(false);
+      els.settingsPanel.classList.add('hidden');
+    }
+  });
+
+  renderScore(false);
+})();
+</script>
+</body>
+</html>

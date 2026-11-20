@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#6d28d9">
+<title>Tens, Ones &amp; Rapunzel ⚽</title>
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="icon" href="../icons/icon-192.png" sizes="192x192">
+<meta name="apple-mobile-web-app-title" content="Tens &amp; Rapunzel">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { min-height: 100%; }
+  body {
+    font-family: "Segoe UI", "Comic Sans MS", "Helvetica Neue", Arial, sans-serif;
+    background: linear-gradient(160deg, #2e1065 0%, #6d28d9 52%, #1e1b4b 100%);
+    background-attachment: fixed;
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* ---------- Header ---------- */
+  header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    padding-top: calc(10px + env(safe-area-inset-top));
+    background: rgba(0,0,0,.24);
+  }
+  header .home {
+    text-decoration: none;
+    color: #fff;
+    font-size: 1.6rem;
+    line-height: 1;
+    padding: 6px 10px;
+    border-radius: 12px;
+    background: rgba(255,255,255,.15);
+  }
+  header h1 { font-size: clamp(1.1rem, 3.2vw, 1.6rem); flex: 0 1 auto; min-width: 0; }
+  @media (max-width: 620px) { header h1 { display: none; } }
+  #half {
+    font-size: clamp(.75rem, 2vw, .95rem);
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(0,0,0,.3);
+    white-space: nowrap;
+  }
+  #score {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  #score .ball.new { display: inline-block; animation: bounceIn .8s ease; }
+  #score .count { font-weight: 800; font-size: 1.3rem; margin-left: 6px; }
+  @keyframes bounceIn {
+    0% { transform: scale(0) rotate(-40deg); }
+    60% { transform: scale(1.4) rotate(10deg); }
+    100% { transform: scale(1) rotate(0); }
+  }
+  #settingsBtn {
+    background: none; border: none; color: #fff;
+    font-size: 1.2rem; opacity: .45; cursor: pointer; padding: 6px;
+  }
+
+  /* ---------- Stage ---------- */
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(8px, 2vh, 18px);
+    padding: clamp(8px, 2vh, 20px) 10px calc(clamp(10px, 2.4vh, 24px) + env(safe-area-inset-bottom));
+    text-align: center;
+  }
+  .hidden { display: none !important; }
+  .lead { font-size: clamp(1.05rem, 2.8vmin, 1.5rem); font-weight: 700; }
+  .lead .t { color: #86efac; }
+  .lead .o { color: #fdba74; }
+  .lead .f { color: #f9a8d4; }
+  .lead .l { color: #c4b5fd; }
+
+  @keyframes pulse {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-10px); }
+    75% { transform: translateX(10px); }
+  }
+
+  /* ---------- Base-ten picture ---------- */
+  #pic {
+    --u: clamp(20px, min(5.6vw, 3.8vh), 44px);
+    display: flex;
+    align-items: stretch;
+    gap: clamp(8px, 3vw, 30px);
+    padding: 10px clamp(8px, 2.4vw, 22px);
+    background: #fff;
+    color: #1e293b;
+    border-radius: 22px;
+    box-shadow: 0 8px 0 rgba(0,0,0,.25);
+    max-width: 100%;
+  }
+  .col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .colHead {
+    font-weight: 900;
+    font-size: clamp(.95rem, 2.6vmin, 1.3rem);
+    padding: 2px 14px;
+    border-radius: 999px;
+    color: #fff;
+  }
+  #tensCol .colHead { background: #16a34a; }
+  #onesCol .colHead { background: #ea580c; }
+  .area {
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: calc(var(--u) * .45);
+    min-width: calc(var(--u) * 3 + 20px);
+    min-height: calc(var(--u) * 10 + 34px);
+    padding: 26px 8px 8px;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: background .25s ease;
+  }
+  #onesArea {
+    display: grid;
+    grid-template-columns: repeat(3, var(--u));
+    align-content: end;
+    justify-content: center;
+    gap: calc(var(--u) * .3);
+  }
+  .area.flash { background: #fef9c3; }
+  .rod {
+    position: relative;
+    width: var(--u);
+    height: calc(var(--u) * 10);
+    border-radius: 4px;
+    background: repeating-linear-gradient(to bottom,
+      #4ade80 0, #4ade80 calc(var(--u) - 2px), #15803d calc(var(--u) - 2px), #15803d var(--u));
+    box-shadow: 0 0 0 2px #15803d;
+  }
+  .rod .tag {
+    position: absolute;
+    left: 50%;
+    top: -24px;
+    transform: translateX(-50%);
+    font-weight: 900;
+    font-size: clamp(.8rem, 2.4vmin, 1.15rem);
+    color: #15803d;
+    white-space: nowrap;
+  }
+  .rod.lit { box-shadow: 0 0 0 2px #15803d, 0 0 0 5px #facc15; animation: bounceIn .4s ease; }
+  .cube {
+    width: var(--u);
+    height: var(--u);
+    border-radius: 4px;
+    background: #fb923c;
+    box-shadow: 0 0 0 2px #c2410c;
+    display: grid;
+    place-items: center;
+    font-weight: 900;
+    font-size: calc(var(--u) * .42);
+    color: #fff;
+    line-height: 1;
+  }
+  .cube.lit { box-shadow: 0 0 0 2px #c2410c, 0 0 0 5px #facc15; animation: bounceIn .4s ease; }
+  .counter { font-size: clamp(1.8rem, 6vmin, 3rem); font-weight: 900; line-height: 1; min-height: 1em; }
+  #tensCount { color: #16a34a; }
+  #onesCount { color: #ea580c; }
+
+  /* ---------- Answer tiles ---------- */
+  #choices { display: flex; gap: clamp(10px, 3vmin, 22px); justify-content: center; flex-wrap: wrap; }
+  .tile {
+    width: clamp(84px, 20vmin, 132px);
+    height: clamp(72px, 15vmin, 108px);
+    font-family: inherit;
+    font-size: clamp(2rem, 8vmin, 3.6rem);
+    font-weight: 900;
+    color: #4c1d95;
+    background: #f5f3ff;
+    border: none;
+    border-bottom: 7px solid rgba(0,0,0,.28);
+    border-radius: 20px;
+    cursor: pointer;
+  }
+  .tile:active { transform: translateY(4px); border-bottom-width: 3px; }
+  .tile.wrong { background: #fecaca; animation: shake .4s ease; }
+  .tile.hint { box-shadow: 0 0 0 6px #fde047; animation: pulse 1s ease infinite; }
+  .tile.right { background: #bbf7d0; color: #14532d; }
+
+  /* ---------- Rapunzel ---------- */
+  #card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-family: inherit;
+    background: #fff;
+    color: #1e293b;
+    border: none;
+    border-radius: 22px;
+    padding: clamp(8px, 1.6vh, 14px) clamp(20px, 5vw, 34px);
+    box-shadow: 0 8px 0 rgba(0,0,0,.25);
+    cursor: pointer;
+  }
+  #card .pic { font-size: clamp(2.2rem, 8vmin, 3.6rem); line-height: 1; }
+  #card .word { font-size: clamp(1.8rem, 7vmin, 3.2rem); font-weight: 900; }
+  #card.got { opacity: .45; }
+  #rap {
+    width: min(96vw, 680px);
+    background: rgba(255,255,255,.12);
+    border: 4px dashed #c4b5fd;
+    border-radius: 28px;
+    padding: 8px 8px 12px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  #rap.wrong, #inside.wrong { animation: shake .4s ease; }
+  #rap.glow { border-color: #fde047; border-style: solid; background: rgba(253,224,71,.22); }
+  .zoneLbl { font-weight: 800; font-size: clamp(.85rem, 2.4vmin, 1.15rem); opacity: .9; }
+  .rapRow { display: flex; width: 100%; gap: 8px; align-items: stretch; justify-content: center; }
+  .side {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+  }
+  #inside {
+    position: relative;
+    width: clamp(132px, 34vmin, 230px);
+    min-height: clamp(200px, 40vmin, 300px);
+    background: linear-gradient(#fbcfe8, #f472b6 55%, #c084fc);
+    border: 4px solid #fff;
+    border-radius: 50% 50% 22% 22% / 30% 30% 12% 12%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 8px 10px;
+    color: #4a044e;
+    flex-shrink: 0;
+  }
+  #inside::before {
+    content: '';
+    position: absolute;
+    left: -16px;
+    top: 16%;
+    width: 16px;
+    height: 80%;
+    border-radius: 8px;
+    background: repeating-linear-gradient(160deg, #fde047 0 8px, #eab308 8px 14px);
+  }
+  #inside.glow { box-shadow: 0 0 0 7px #fde047; animation: pulse 1s ease infinite; }
+  #inside .zoneLbl { color: #4a044e; }
+  .face { font-size: clamp(2.6rem, 10vmin, 4.6rem); line-height: 1.1; }
+  #feelBox { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; }
+  .pchip {
+    font-family: inherit;
+    font-weight: 900;
+    background: #fff;
+    color: #1e293b;
+    border-radius: 12px;
+    padding: 4px 9px;
+    border: 3px solid #7c3aed;
+    font-size: clamp(.85rem, 2.4vmin, 1.15rem);
+    cursor: pointer;
+    animation: bounceIn .5s ease;
+    max-width: 100%;
+  }
+  .pchip.feel { border-color: #db2777; }
+  .side .pchip { font-size: clamp(.75rem, 2.3vmin, 1.15rem); padding: 3px 6px; overflow-wrap: anywhere; }
+  @media (max-width: 380px) { #inside { width: 118px; } }
+
+  /* ---------- Buttons ---------- */
+  .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .btn {
+    font-family: inherit;
+    font-weight: 800;
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+    padding: clamp(11px, 2vh, 17px) clamp(20px, 5vw, 40px);
+    font-size: clamp(1rem, 2.8vmin, 1.4rem);
+    box-shadow: 0 8px 0 rgba(0,0,0,.25);
+    background: linear-gradient(145deg, #8b5cf6, #6d28d9);
+  }
+  .btn:active { transform: translateY(5px); box-shadow: 0 3px 0 rgba(0,0,0,.25); }
+  .btn.big { background: linear-gradient(145deg, #f59e0b, #d97706); }
+  .btn.quiet {
+    background: rgba(0,0,0,.32);
+    box-shadow: none;
+    font-size: clamp(.9rem, 2.2vmin, 1.15rem);
+    padding: clamp(10px, 1.6vh, 14px) clamp(16px, 4vw, 30px);
+  }
+
+  /* ---------- Board ---------- */
+  #boardBox { display: flex; flex-direction: column; align-items: center; gap: clamp(10px, 2vh, 18px); }
+  #boardTitle { font-size: clamp(1.5rem, 5.6vmin, 2.8rem); font-weight: 800; }
+  #board {
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(6px, 1.4vmin, 12px);
+    justify-content: center;
+    max-width: 720px;
+  }
+  .chip {
+    font-family: inherit;
+    font-size: clamp(1.05rem, 3vmin, 1.5rem);
+    font-weight: 900;
+    padding: clamp(8px, 1.6vh, 14px) clamp(12px, 2.6vw, 20px);
+    border-radius: 16px;
+    border: 3px solid #fde047;
+    background: #fff;
+    color: #1e293b;
+    cursor: pointer;
+  }
+  .chip small { display: block; font-size: .6em; font-weight: 700; opacity: .6; }
+  .chip .t { color: #16a34a; }
+  .chip .o { color: #ea580c; }
+  .chip.feel { border-color: #f472b6; }
+  .chip.look { border-color: #a78bfa; }
+  .chip.saying { outline: 4px solid #fde047; outline-offset: 3px; }
+
+  /* ---------- Overlays ---------- */
+  #startOverlay, #settingsPanel { position: fixed; z-index: 60; }
+  #startOverlay {
+    inset: 0;
+    background: linear-gradient(160deg, #2e1065 0%, #6d28d9 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(16px, 4vh, 34px);
+    text-align: center;
+    padding: 24px;
+  }
+  #startOverlay h2 { font-size: clamp(1.5rem, 6vmin, 2.8rem); }
+  #startOverlay p { max-width: 30ch; opacity: .92; font-size: clamp(.95rem, 2.4vmin, 1.2rem); line-height: 1.5; }
+  #startOverlay .big-emoji { font-size: clamp(3rem, 12vmin, 5rem); }
+  #playBtn { font-size: clamp(1.6rem, 5vmin, 2.6rem); padding: clamp(16px, 3vh, 26px) clamp(34px, 8vw, 64px); }
+  #settingsPanel {
+    top: 58px; right: 12px;
+    background: #fff; color: #1e293b;
+    border-radius: 16px; padding: 16px;
+    box-shadow: 0 12px 32px rgba(0,0,0,.4);
+    display: flex; flex-direction: column; gap: 10px; font-size: .95rem;
+  }
+  #settingsPanel button {
+    font-family: inherit; font-size: .95rem; padding: 8px 12px;
+    border-radius: 10px; border: 1px solid #cbd5e1; background: #f1f5f9; cursor: pointer;
+  }
+
+  .confetti {
+    position: fixed;
+    top: -6vh;
+    font-size: 2rem;
+    animation: fall linear forwards;
+    pointer-events: none;
+    z-index: 40;
+  }
+  @keyframes fall { to { transform: translateY(112vh) rotate(360deg); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="home" href="../" title="All games">🏠</a>
+  <h1>Tens, ones &amp; Rapunzel</h1>
+  <span id="half">Kick off</span>
+  <div id="score"></div>
+  <button id="settingsBtn" title="Settings">⚙</button>
+</header>
+
+<main>
+  <p class="lead hidden" id="lead"></p>
+
+  <div id="pic" class="hidden">
+    <div class="col" id="tensCol">
+      <div class="colHead">Tens</div>
+      <div class="area" id="tensArea" role="button" aria-label="Tens"></div>
+      <div class="counter" id="tensCount"></div>
+    </div>
+    <div class="col" id="onesCol">
+      <div class="colHead">Ones</div>
+      <div class="area" id="onesArea" role="button" aria-label="Ones"></div>
+      <div class="counter" id="onesCount"></div>
+    </div>
+  </div>
+
+  <div id="choices" class="hidden"></div>
+
+  <button id="card" class="hidden" type="button"><span class="pic"></span><span class="word"></span></button>
+
+  <div id="rap" class="hidden" role="button" aria-label="Outside Rapunzel">
+    <div class="zoneLbl">👀 Outside: appearance</div>
+    <div class="rapRow">
+      <div class="side" id="lookL"></div>
+      <div id="inside" role="button" aria-label="Inside Rapunzel">
+        <div class="face">👸</div>
+        <div class="zoneLbl">💗 Inside: feelings</div>
+        <div id="feelBox"></div>
+      </div>
+      <div class="side" id="lookR"></div>
+    </div>
+  </div>
+
+  <div class="row hidden" id="btnRow">
+    <button class="btn quiet" id="sayBtn">🔊 Say it again</button>
+    <button class="btn quiet" id="countBtn">🔊 Count with me</button>
+    <button class="btn quiet" id="hintBtn">💡 Help</button>
+    <button class="btn big" id="nextBtn">Next ➜</button>
+  </div>
+
+  <div id="boardBox" class="hidden">
+    <div id="boardTitle"></div>
+    <p id="boardText" class="lead"></p>
+    <div id="board"></div>
+    <div class="row">
+      <button class="btn quiet" id="boardSayBtn">🔊 Say them all</button>
+      <button class="btn big" id="boardBtn"></button>
+    </div>
+  </div>
+</main>
+
+<div id="startOverlay">
+  <div class="big-emoji">🟩🟧 👸</div>
+  <h2>⚽ Tens, ones &amp; Rapunzel ⚽</h2>
+  <p>First half: count the tens, then the ones, pick the total.<br>Second half: appearance outside Rapunzel, feelings inside.</p>
+  <button id="playBtn" class="btn big">▶ Kick off</button>
+</div>
+
+<div id="settingsPanel" class="hidden">
+  <label><input type="checkbox" id="slowToggle"> Slower talking</label>
+  <button id="resetBtn">Reset score</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ================= Homework =================
+     Schulmail Fri, 13 Nov 2026, Year 1 Homework.
+     Mathematics: "count tens and ones, and select the correct total. Using
+     the base-ten pictures to first count the tens and then count the ones."
+     English: "adjectives, sorting into appearance and feelings adjectives.
+     Placing the appearance adjectives on the outside of Rapunzel and the
+     feelings on the inside."
+
+     First half (maths): a base-ten picture (long green sticks of ten, little
+     orange ones). He taps the tens and they count out loud in tens (ten,
+     twenty, thirty), then the ones count on (thirty-one, thirty-two), and he
+     picks the correct total from three tiles. The wrong tiles are the real
+     mistakes: digits swapped, one ten out, one out. A second wrong tap counts
+     the picture with him and lights the right tile. Six numbers, 10 to 59.
+     Second half (English): an adjective card is read out (with a picture) and
+     he taps outside Rapunzel for appearance or inside her for feelings. Eight
+     words (four of each). One football ⚽ for every number and every word. */
+
+  var CONFETTI = ['⚽', '⭐', '🎉', '🌟', '👸', '💖'];
+
+  /* ==== TEXT-CORE ====
+     Everything the game can say is built in here and nowhere else. It touches
+     no DOM, so the phrase list for the voice clips can be generated straight
+     out of this block. */
+
+  var MATHS_ROUNDS = 6;               /* first half: numbers */
+  var WORD_ROUNDS = 8;                /* second half: four feelings + four appearance words */
+  var MIN_TENS = 1, MAX_TENS = 5;     /* base-ten pictures from 10 to 59 */
+  var MIN_N = MIN_TENS * 10, MAX_N = MAX_TENS * 10 + 9;
+
+  var SMALL = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine',
+               'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen',
+               'seventeen', 'eighteen', 'nineteen'];
+  var TENS_W = ['', 'ten', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+
+  /* feelings adjectives: they go on the inside of Rapunzel */
+  var FEELINGS = [
+    { w: 'happy',   pic: '😊', s: 'Rapunzel feels happy.' },
+    { w: 'sad',     pic: '😢', s: 'Rapunzel feels sad.' },
+    { w: 'lonely',  pic: '😔', s: 'Rapunzel feels lonely.' },
+    { w: 'scared',  pic: '😨', s: 'Rapunzel feels scared.' },
+    { w: 'excited', pic: '🤩', s: 'Rapunzel feels excited.' },
+    { w: 'bored',   pic: '😑', s: 'Rapunzel feels bored.' },
+    { w: 'angry',   pic: '😠', s: 'Rapunzel feels angry.' },
+    { w: 'worried', pic: '😟', s: 'Rapunzel feels worried.' }
+  ];
+  /* appearance adjectives: they go on the outside of Rapunzel */
+  var LOOKS = [
+    { w: 'long',      pic: '💇‍♀️', s: 'Rapunzel has long hair.' },
+    { w: 'golden',    pic: '👱‍♀️', s: 'Rapunzel has golden hair.' },
+    { w: 'shiny',     pic: '🌟', s: 'Rapunzel has shiny hair.' },
+    { w: 'pretty',    pic: '🌸', s: 'Rapunzel is pretty.' },
+    { w: 'beautiful', pic: '✨', s: 'Rapunzel is beautiful.' },
+    { w: 'tall',      pic: '📏', s: 'Rapunzel is tall.' },
+    { w: 'young',     pic: '👧', s: 'Rapunzel is young.' },
+    { w: 'pink',      pic: '👗', s: 'Rapunzel has a pink dress.' }
+  ];
+  (function () {
+    var i;
+    for (i = 0; i < FEELINGS.length; i++) FEELINGS[i].kind = 'feel';
+    for (i = 0; i < LOOKS.length; i++) LOOKS[i].kind = 'look';
+  })();
+
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function numWord(n) {
+    if (n < 20) return SMALL[n];
+    var t = Math.floor(n / 10), o = n % 10;
+    return TENS_W[t] + (o ? '-' + SMALL[o] : '');
+  }
+  function totalOf(t, o) { return t * 10 + o; }
+
+  /* the three tiles: the total, then the real mistakes (digits swapped,
+     one ten out, one out), always inside MIN_N..MAX_N */
+  function choicesFor(t, o) {
+    var n = totalOf(t, o), out = [n], k;
+    function add(v) { if (out.length < 3 && v >= MIN_N && v <= MAX_N && out.indexOf(v) < 0) out.push(v); }
+    if (o !== t && o >= MIN_TENS && o <= MAX_TENS) add(totalOf(o, t));
+    add(t < MAX_TENS ? totalOf(t + 1, o) : totalOf(t - 1, o));
+    add(o < 9 ? n + 1 : n - 1);
+    add(totalOf(t - 1, o));
+    add(n - 1);
+    for (k = 2; out.length < 3; k++) { add(n + k); add(n - k); }
+    return out;
+  }
+
+  /* ---- maths lines ---- */
+  var MATHS_INTRO = [
+    'First half: tens and ones!',
+    'Here is a base-ten picture.',
+    'The long sticks are tens. Each stick is ten cubes.',
+    'The little cubes are ones.',
+    'First count the tens, then count the ones. Then pick the correct total.'
+  ];
+  function numSay(n) { return cap(numWord(n)) + '.'; }          /* counting: "Twenty." "Thirty-one." */
+  function tensWord(t) { return numWord(t) + (t === 1 ? ' ten' : ' tens'); }
+  function onesWord(o) { return numWord(o) + (o === 1 ? ' one' : ' ones'); }
+  function askTensSay() { return 'Tap the tens and count them.'; }
+  function askOnesSay() { return 'Now count the ones.'; }
+  function askTotalSay() { return 'Which number is the total?'; }
+  function tensFirstSay() { return 'Count the tens first. Tap the long sticks.'; }
+  function tensDoneSay(t, o) {
+    return cap(tensWord(t)) + '. ' + (o ? askOnesSay() : 'No ones. ' + askTotalSay());
+  }
+  function partsSay(t, o) { return cap(tensWord(t)) + ' and ' + onesWord(o) + '.'; }
+  function onesDoneSay(t, o) { return partsSay(t, o) + ' ' + askTotalSay(); }
+  function promptSay(phase, t, o) {
+    if (phase === 'tens') return askTensSay();
+    if (phase === 'ones') return askOnesSay();
+    return o ? onesDoneSay(t, o) : tensDoneSay(t, 0);
+  }
+  function makeSay(t, o) {
+    if (!o) return cap(tensWord(t)) + (t === 1 ? ' makes ' : ' make ') + numWord(totalOf(t, 0)) + '.';
+    return cap(tensWord(t)) + ' and ' + onesWord(o) + ' make ' + numWord(totalOf(t, o)) + '.';
+  }
+  function goalMathsSay(t, o) { return 'Goal! ' + makeSay(t, o); }
+  function showMathsSay(t, o) { return makeSay(t, o) + ' Tap ' + numWord(totalOf(t, o)) + '.'; }
+  function notSay(n, together) {
+    return 'Not ' + numWord(n) + '. ' + (together ? 'Let us count together.' : 'Count the tens, then the ones.');
+  }
+
+  /* ---- English lines ---- */
+  var ENG_INTRO = [
+    'Second half: adjectives!',
+    'Adjectives are describing words.',
+    'Appearance adjectives tell us how Rapunzel looks. They go on the outside.',
+    'Feelings adjectives tell us how Rapunzel feels. They go on the inside.'
+  ];
+  function wordSay(x) { return cap(x.w) + '.'; }
+  function askKindSay() { return 'Is it appearance, or feelings?'; }
+  function cardSay(x) { return wordSay(x) + ' ' + askKindSay(); }
+  function kindSay(x) {
+    return cap(x.w) + (x.kind === 'feel' ? ' is a feelings adjective.' : ' is an appearance adjective.');
+  }
+  function placeSay(x) { return x.kind === 'feel' ? 'It goes on the inside.' : 'It goes on the outside.'; }
+  function placedSay(x) { return kindSay(x) + ' ' + x.s; }
+  function yesSay(x) { return 'Goal! ' + kindSay(x) + ' ' + placeSay(x) + ' ' + x.s; }
+  function tryAgainSay(x) {
+    return 'Not quite. Is ' + x.w + ' how she looks, or how she feels? Try again.';
+  }
+  function showWordSay(x) {
+    return kindSay(x) + ' ' + (x.kind === 'feel' ? 'Tap inside Rapunzel.' : 'Tap outside Rapunzel.');
+  }
+  function zoneSay(kind) {
+    return kind === 'feel' ? 'Inside Rapunzel: feelings. How she feels.'
+                           : 'Outside Rapunzel: appearance. How she looks.';
+  }
+  function hintSay() {
+    return 'Appearance is how she looks, like long hair. It goes on the outside. ' +
+           'Feelings are how she feels, like happy or sad. They go on the inside.';
+  }
+
+  /* ---- match lines ---- */
+  function halfTimeSay(n) {
+    return 'Half time! You counted ' + numWord(n) + ' numbers in tens and ones. ' +
+           'Next, adjectives with Rapunzel.';
+  }
+  function fullTimeSay(n) {
+    return 'Full time! You scored ' + numWord(n) + (n === 1 ? ' goal.' : ' goals.') + ' Brilliant!';
+  }
+
+  function norm(t) { return String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); }
+  function bare(t) { return norm(t).replace(/[.!?]+$/, ''); }
+
+  /* A line is spoken segment by segment, split after . ! ? and a space, and
+     every segment is its own clip. Written out by hand because a lookbehind
+     regex would not parse on older phones. */
+  function segments(text) {
+    var t = norm(text), out = [], buf = '', i = 0;
+    while (i < t.length) {
+      var ch = t.charAt(i);
+      buf += ch;
+      i++;
+      if ((ch === '.' || ch === '!' || ch === '?') && /\s/.test(t.charAt(i))) {
+        while (i < t.length && /\s/.test(t.charAt(i))) i++;
+        if (buf.trim()) out.push(buf.trim());
+        buf = '';
+      }
+    }
+    if (buf.trim()) out.push(buf.trim());
+    return out;
+  }
+
+  /* every line the game can play, one segment per entry */
+  function phraseList() {
+    var out = [], seen = {}, i, n, t, o, x, all = FEELINGS.concat(LOOKS);
+    var phases = ['tens', 'ones', 'total'];
+    function add(s) { var k = bare(s); if (k && !seen[k]) { seen[k] = 1; out.push(s); } }
+    function addAll(text) { var p = segments(text); for (var k = 0; k < p.length; k++) add(p[k]); }
+    for (i = 0; i < MATHS_INTRO.length; i++) addAll(MATHS_INTRO[i]);
+    addAll(askTensSay());
+    addAll(askOnesSay());
+    addAll(askTotalSay());
+    addAll(tensFirstSay());
+    for (n = 1; n <= MAX_N; n++) addAll(numSay(n));
+    for (t = MIN_TENS; t <= MAX_TENS; t++) {
+      for (o = 0; o <= 9; o++) {
+        addAll(tensDoneSay(t, o));
+        addAll(partsSay(t, o));
+        addAll(onesDoneSay(t, o));
+        for (i = 0; i < phases.length; i++) addAll(promptSay(phases[i], t, o));
+        addAll(makeSay(t, o));
+        addAll(goalMathsSay(t, o));
+        addAll(showMathsSay(t, o));
+      }
+    }
+    for (n = MIN_N; n <= MAX_N; n++) { addAll(notSay(n, false)); addAll(notSay(n, true)); }
+    for (i = 0; i < ENG_INTRO.length; i++) addAll(ENG_INTRO[i]);
+    for (i = 0; i < all.length; i++) {
+      x = all[i];
+      addAll(cardSay(x));
+      addAll(yesSay(x));
+      addAll(placedSay(x));
+      addAll(tryAgainSay(x));
+      addAll(showWordSay(x));
+    }
+    addAll(zoneSay('feel'));
+    addAll(zoneSay('look'));
+    addAll(hintSay());
+    for (n = 0; n <= MATHS_ROUNDS; n++) addAll(halfTimeSay(n));
+    for (n = 0; n <= MATHS_ROUNDS + WORD_ROUNDS; n++) addAll(fullTimeSay(n));
+    return out;
+  }
+  /* ==== END TEXT-CORE ==== */
+
+  if (typeof window === 'undefined') return;
+  window.__phrases = phraseList;
+
+  /* ================= State ================= */
+  var SCORE_KEY = 'jackHw_hw20261120schulmailfri13nov2023';
+  var SLOW_KEY  = 'jackHw_hw20261120schulmailfri13nov2023_slow';
+
+  var footballs = parseInt(localStorage.getItem(SCORE_KEY) || '0', 10) || 0;
+  var slow      = localStorage.getItem(SLOW_KEY) === 'yes';
+
+  var half = 1;
+  var round = 0;
+  var mathsQueue = [], wordQueue = [];
+  var done = [];          /* this match: { n: {t, o} } or { x: word } */
+  var cur = null;         /* maths: { t, o } · English: a word */
+  var phase = 'tens';     /* tens | ones | total */
+  var tensLit = 0, onesLit = 0;
+  var attempts = 0;
+  var busy = false;
+  var mode = 'start';     /* start | maths | mathsDone | word | wordDone | board */
+  var flowToken = 0;      /* cancels a talking sequence */
+  var countToken = 0;     /* cancels counting out loud */
+  var roundToken = 0;     /* a new round cancels timers of the old one */
+  var lookSide = 0;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var els = {
+    score: $('score'), half: $('half'), lead: $('lead'),
+    pic: $('pic'), tensCol: $('tensCol'), onesCol: $('onesCol'),
+    tensArea: $('tensArea'), onesArea: $('onesArea'),
+    tensCount: $('tensCount'), onesCount: $('onesCount'),
+    choices: $('choices'),
+    card: $('card'), rap: $('rap'), inside: $('inside'), feelBox: $('feelBox'),
+    lookL: $('lookL'), lookR: $('lookR'),
+    btnRow: $('btnRow'), sayBtn: $('sayBtn'), countBtn: $('countBtn'),
+    hintBtn: $('hintBtn'), nextBtn: $('nextBtn'),
+    boardBox: $('boardBox'), boardTitle: $('boardTitle'), boardText: $('boardText'),
+    board: $('board'), boardSayBtn: $('boardSayBtn'), boardBtn: $('boardBtn'),
+    startOverlay: $('startOverlay'), playBtn: $('playBtn'),
+    settingsBtn: $('settingsBtn'), settingsPanel: $('settingsPanel'),
+    slowToggle: $('slowToggle'), resetBtn: $('resetBtn')
+  };
+
+  function save() {
+    localStorage.setItem(SCORE_KEY, String(footballs));
+    localStorage.setItem(SLOW_KEY, slow ? 'yes' : 'no');
+  }
+
+  /* ================= Voice =================
+     He cannot read yet, so every line is spoken. The browser's own voice
+     sounds like a computer, so every line is pre-rendered with a neural
+     en-GB voice (tools/build-audio.py) and played back through Web Audio,
+     segment by segment. speechSynthesis is only the fallback for a segment
+     that has no clip. speak() calls done() when the line has finished — with
+     a timer as a safety net, because iOS does not always fire onend. */
+  var hasSpeech = 'speechSynthesis' in window;
+  var hasAudio = !!(window.AudioContext || window.webkitAudioContext);
+  var hasTTS = hasSpeech || hasAudio;
+  var voice = null;
+
+  var CLIP_DIR = '../audio/hw-20261120-schulmail-fri-13-nov-202-3/';
+  var clips = null;          /* exact line -> mp3 file */
+  var clipsLoose = null;     /* the same without a final . ! ? */
+  var buffers = {};          /* file -> decoded AudioBuffer */
+  var spans = {};            /* file -> { start, dur }: the speech inside the clip */
+  var loading = {};          /* file -> in-flight promise */
+  var actx = null;
+  var sources = [];          /* clips still playing */
+  var speakToken = 0;        /* cancels a line that has been talked over */
+  window.__clipPlays = 0;    /* handy when checking the page is really using clips */
+  window.__clipMisses = [];  /* segments that had to fall back to speechSynthesis */
+
+  var clipsReady = (function () {
+    var load = (typeof fetch === 'function')
+      ? fetch(CLIP_DIR + 'manifest.json')
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (m) {
+            if (!m || !m.clips) return;
+            clips = m.clips;
+            clipsLoose = {};
+            for (var k in clips) {
+              var b = bare(k);
+              if (!(b in clipsLoose)) clipsLoose[b] = clips[k];
+            }
+          })
+          .catch(function () { /* no clips: Web Speech carries the game */ })
+      : Promise.resolve();
+    /* never let a stuck download keep the game silent */
+    return Promise.race([load, new Promise(function (res) { setTimeout(res, 3000); })]);
+  })();
+
+  function clipFor(text) {
+    var t = norm(text);
+    if (!t || !clips) return null;
+    return clips[t] || (clipsLoose ? clipsLoose[bare(t)] : null) || null;
+  }
+
+  /* iOS only starts audio inside a real tap: the context is made on the first
+     pointer down (the ▶ button) and resumed on every tap after that. */
+  function audioReady() {
+    if (!hasAudio) return null;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!actx) {
+      try { actx = new AC(); } catch (e) { hasAudio = false; return null; }
+    }
+    if (actx.state === 'suspended' && actx.resume) { try { actx.resume(); } catch (e) {} }
+    return actx;
+  }
+  document.addEventListener('pointerdown', audioReady, true);
+  document.addEventListener('touchstart', audioReady, true);
+
+  /* Every clip comes with a little silence in front and a longer tail behind.
+     Played back to back that is a robot pause, so only the speech is played
+     and the gap between two clips is a breath (GAP_MS). */
+  var GAP_MS = 170;
+  function speechSpan(buf) {
+    var d = buf.getChannelData(0), n = d.length, rate = buf.sampleRate;
+    var floor = 0.006;                         /* about -45 dB */
+    var a = 0, b = n - 1;
+    while (a < n && Math.abs(d[a]) < floor) a++;
+    while (b > a && Math.abs(d[b]) < floor) b--;
+    if (a >= b) return { start: 0, dur: buf.duration };
+    a = Math.max(0, a - Math.floor(rate * 0.04));
+    b = Math.min(n - 1, b + Math.floor(rate * 0.08));    /* the fade of the last sound */
+    return { start: a / rate, dur: (b - a + 1) / rate };
+  }
+
+  function loadClip(file) {
+    if (buffers[file]) return Promise.resolve(buffers[file]);
+    if (loading[file]) return loading[file];
+    if (!actx) {
+      if (typeof fetch === 'function') fetch(CLIP_DIR + file).catch(function () {});
+      return Promise.reject(new Error('no audio yet'));
+    }
+    var ac = audioReady();
+    if (!ac) return Promise.reject(new Error('no audio yet'));
+    loading[file] = fetch(CLIP_DIR + file)
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.arrayBuffer(); })
+      .then(function (ab) {
+        return new Promise(function (res, rej) {
+          var p = ac.decodeAudioData(ab, res, rej);
+          if (p && p.then) p.then(res, rej);
+        });
+      })
+      .then(function (buf) { buffers[file] = buf; spans[file] = speechSpan(buf); delete loading[file]; return buf; },
+            function (e) { delete loading[file]; throw e; });
+    return loading[file];
+  }
+
+  /* warm the clips so a tap answers at once */
+  function preload(list) {
+    if (!list || !list.length) return;
+    clipsReady.then(function () {
+      for (var i = 0; i < list.length; i++) {
+        var parts = segments(list[i]);
+        for (var j = 0; j < parts.length; j++) {
+          var f = clipFor(parts[j]);
+          if (f && !buffers[f]) loadClip(f).catch(function () {});
+        }
+      }
+    });
+  }
+
+  function pickVoice() {
+    if (!hasSpeech) return;
+    var vs = speechSynthesis.getVoices();
+    var en = vs.filter(function (v) { return /^en([-_]|$)/i.test(v.lang); });
+    var gb = en.filter(function (v) { return /GB/i.test(v.lang); });
+    var find = function (list, re) {
+      for (var i = 0; i < list.length; i++) if (re.test(list[i].name)) return list[i];
+      return null;
+    };
+    var female = /(Sonia|Libby|Hazel|Serena|Kate|Martha|Stephanie|Fiona|Samantha|Karen|Moira)/i;
+    var good = /(Enhanced|Premium|Natural)/i;
+    voice =
+      find(gb, good) ||
+      find(gb, /Google UK English Female/i) ||
+      find(gb, female) || gb[0] ||
+      find(en, good) || find(en, female) || en[0] || null;
+  }
+
+  function stopSpeaking() {
+    speakToken++;
+    for (var i = 0; i < sources.length; i++) {
+      try { sources[i].onended = null; sources[i].stop(0); } catch (e) {}
+    }
+    sources = [];
+    if (hasSpeech) { try { speechSynthesis.cancel(); } catch (e) {} }
+  }
+
+  /* the fallback: only used for a segment that has no clip */
+  function say(text, my, done, rate) {
+    window.__clipMisses.push(text);
+    var factor = slow ? 1.25 : 1;
+    if (!hasSpeech) {
+      setTimeout(function () { if (my === speakToken && done) done(); }, (600 + text.length * 45) * factor);
+      return;
+    }
+    var finished = false;
+    var guard = null;
+    var fin = function () {
+      if (finished) return;
+      finished = true;
+      clearTimeout(guard);
+      if (my === speakToken && done) done();
+    };
+    try {
+      var u = new SpeechSynthesisUtterance(text);
+      if (voice) u.voice = voice;
+      u.lang = 'en-GB';
+      u.rate = (rate || 0.9) * (slow ? 0.8 : 1);
+      u.onend = fin;
+      u.onerror = fin;
+      guard = setTimeout(fin, (2500 + text.length * 110) * factor);
+      /* iOS Safari drops an utterance queued in the same tick as cancel() */
+      setTimeout(function () { if (my === speakToken) speechSynthesis.speak(u); }, 40);
+    } catch (e) { fin(); }
+  }
+
+  /* Plays a list of clip texts one after another, a breath between them.
+     `done` fires after the last one, unless something talked over it. */
+  function speakParts(parts, done, rate) {
+    stopSpeaking();
+    var my = speakToken;
+    parts = (parts || []).filter(Boolean);
+    if (!parts.length) { if (done) done(); return; }
+    if (!hasTTS) {
+      var len = parts.join(' ').length;
+      if (done) setTimeout(function () { if (my === speakToken) done(); }, (600 + len * 45) * (slow ? 1.25 : 1));
+      return;
+    }
+    clipsReady.then(function () {
+      if (my !== speakToken) return;
+      (function step(i) {
+        if (my !== speakToken) return;
+        if (i >= parts.length) { if (done) done(); return; }
+        var onward = function () { step(i + 1); };
+        var file = clipFor(parts[i]);
+        var ac = file ? audioReady() : null;
+        if (file && ac) {
+          loadClip(file).then(function (buf) {
+            if (my !== speakToken) return;
+            var src = ac.createBufferSource();
+            src.buffer = buf;
+            src.connect(ac.destination);
+            src.onended = function () {
+              var k = sources.indexOf(src);
+              if (k >= 0) sources.splice(k, 1);
+              if (my === speakToken) setTimeout(function () { if (my === speakToken) onward(); }, GAP_MS);
+            };
+            sources.push(src);
+            window.__clipPlays++;
+            var span = spans[file] || { start: 0, dur: buf.duration };
+            src.start(0, span.start, span.dur);
+          }, function () { say(parts[i], my, onward, rate); });
+        } else {
+          say(parts[i], my, onward, rate);
+        }
+      })(0);
+    });
+  }
+
+  /* one line, cut into its segments */
+  function speak(text, done, rate) {
+    speakParts(segments(text), done, rate);
+  }
+
+  if (hasSpeech) {
+    pickVoice();
+    if (speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', pickVoice);
+  }
+
+  function stopAll() {
+    flowToken++;
+    countToken++;
+    stopSpeaking();
+  }
+
+  /* Run a list of { act, say } one after another, each line waiting for
+     the one before it to finish. Anything else that talks stops it. */
+  function sequence(list) {
+    var token = ++flowToken;
+    (function next(i) {
+      if (token !== flowToken || i >= list.length) return;
+      var s = list[i];
+      if (s.act) s.act();
+      if (s.say) speak(s.say, function () { setTimeout(function () { next(i + 1); }, 300); }, s.rate);
+      else setTimeout(function () { next(i + 1); }, s.wait || 500);
+    })(0);
+  }
+
+  /* ================= Small helpers ================= */
+  function celebrate(count) {
+    for (var i = 0; i < count; i++) {
+      var c = document.createElement('span');
+      c.className = 'confetti';
+      c.textContent = CONFETTI[Math.floor(Math.random() * CONFETTI.length)];
+      c.style.left = (Math.random() * 100) + 'vw';
+      c.style.animationDuration = (1.6 + Math.random() * 1.8) + 's';
+      c.style.animationDelay = (Math.random() * 0.4) + 's';
+      document.body.appendChild(c);
+      setTimeout(function (n) { n.remove(); }.bind(null, c), 4200);
+    }
+  }
+
+  function renderScore(justScored) {
+    var html = '';
+    if (footballs <= 9) {
+      for (var i = 0; i < footballs; i++) {
+        html += '<span class="ball' + (justScored && i === footballs - 1 ? ' new' : '') + '">⚽</span>';
+      }
+    } else {
+      html = '<span class="ball' + (justScored ? ' new' : '') + '">⚽</span><span class="count">× ' + footballs + '</span>';
+    }
+    els.score.innerHTML = html;
+  }
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function flash(el, cls, ms) {
+    cls = cls || 'flash';
+    el.classList.add(cls);
+    setTimeout(function () { el.classList.remove(cls); }, ms || 2400);
+  }
+
+  function goal() {
+    footballs++;
+    save();
+    renderScore(true);
+    celebrate(22);
+  }
+
+  /* ================= Screens ================= */
+  var ALL = ['lead', 'pic', 'choices', 'card', 'rap', 'btnRow', 'boardBox'];
+  function show(list, buttons) {
+    ALL.forEach(function (id) { els[id].classList.toggle('hidden', list.indexOf(id) === -1); });
+    buttons = buttons || [];
+    ['sayBtn', 'countBtn', 'hintBtn', 'nextBtn'].forEach(function (id) {
+      els[id].classList.toggle('hidden', buttons.indexOf(id) === -1);
+    });
+  }
+
+  /* ================= First half: tens and ones ================= */
+  function rods() { return els.tensArea.querySelectorAll('.rod'); }
+  function cubes() { return els.onesArea.querySelectorAll('.cube'); }
+
+  function renderPic(t, o) {
+    els.tensArea.innerHTML = '';
+    els.onesArea.innerHTML = '';
+    var i, d;
+    for (i = 0; i < t; i++) {
+      d = document.createElement('div');
+      d.className = 'rod';
+      d.innerHTML = '<span class="tag"></span>';
+      els.tensArea.appendChild(d);
+    }
+    for (i = 0; i < o; i++) {
+      d = document.createElement('div');
+      d.className = 'cube';
+      els.onesArea.appendChild(d);
+    }
+    clearCount();
+  }
+
+  function clearCount() {
+    var r = rods(), c = cubes(), i;
+    for (i = 0; i < r.length; i++) { r[i].classList.remove('lit'); r[i].querySelector('.tag').textContent = ''; }
+    for (i = 0; i < c.length; i++) { c[i].classList.remove('lit'); c[i].textContent = ''; }
+    tensLit = 0;
+    onesLit = 0;
+    els.tensCount.textContent = '?';
+    els.onesCount.textContent = '?';
+  }
+
+  function lightRod(k) {
+    var r = rods()[k];
+    if (!r) return;
+    r.classList.add('lit');
+    r.querySelector('.tag').textContent = String(10 * (k + 1));
+    els.tensCount.textContent = String(k + 1);
+  }
+  function lightCube(k) {
+    var c = cubes()[k];
+    if (!c) return;
+    c.classList.add('lit');
+    c.textContent = String(totalOf(cur.t, k + 1));
+    els.onesCount.textContent = String(k + 1);
+  }
+
+  function setLead() {
+    if (phase === 'tens') els.lead.innerHTML = 'Count the <span class="t">tens</span> 👆';
+    else if (phase === 'ones') els.lead.innerHTML = 'Now count the <span class="o">ones</span> 👆';
+    else els.lead.innerHTML = 'Which number is the total? 🤔';
+  }
+
+  function buildChoices() {
+    els.choices.innerHTML = '';
+    shuffle(choicesFor(cur.t, cur.o)).forEach(function (n) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tile';
+      b.textContent = String(n);
+      b.dataset.n = String(n);
+      b.addEventListener('click', function () { answer(n, b); });
+      els.choices.appendChild(b);
+    });
+  }
+
+  function enterMaths() {
+    stopAll();
+    roundToken++;
+    mode = 'maths';
+    busy = false;
+    cur = mathsQueue[round];
+    phase = 'tens';
+    attempts = 0;
+    els.half.textContent = '🔢 First half · ' + (round + 1) + '/' + MATHS_ROUNDS;
+    renderPic(cur.t, cur.o);
+    els.onesCount.textContent = cur.o ? '?' : '';
+    buildChoices();
+    setLead();
+    els.nextBtn.textContent = 'Next ➜';
+    show(['lead', 'pic', 'choices', 'btnRow'], ['sayBtn', 'countBtn']);
+    if (round === 0) playMathsIntro();
+    else {
+      var my = roundToken;
+      setTimeout(function () {
+        if (my === roundToken && mode === 'maths' && phase === 'tens' && tensLit === 0) speak(askTensSay());
+      }, 300);
+    }
+  }
+
+  function playMathsIntro() {
+    sequence([
+      { say: MATHS_INTRO[0] },
+      { say: MATHS_INTRO[1] },
+      { act: function () { flash(els.tensArea); }, say: MATHS_INTRO[2] },
+      { act: function () { flash(els.onesArea); }, say: MATHS_INTRO[3] },
+      { say: MATHS_INTRO[4] },
+      { say: askTensSay() }
+    ]);
+  }
+
+  function tapTens() {
+    if (mode !== 'maths' || busy) return;
+    stopAll();
+    if (tensLit >= cur.t) { speak(promptSay(phase, cur.t, cur.o)); return; }
+    lightRod(tensLit);
+    tensLit++;
+    var line = numSay(10 * tensLit);
+    if (tensLit === cur.t) {
+      phase = cur.o ? 'ones' : 'total';
+      if (!cur.o) els.onesCount.textContent = '0';
+      line += ' ' + tensDoneSay(cur.t, cur.o);
+      setLead();
+    }
+    speak(line);
+  }
+
+  function tapOnes() {
+    if (mode !== 'maths' || busy) return;
+    stopAll();
+    if (tensLit < cur.t) { flash(els.tensArea); speak(tensFirstSay()); return; }
+    if (onesLit >= cur.o) { speak(promptSay(phase, cur.t, cur.o)); return; }
+    lightCube(onesLit);
+    onesLit++;
+    var line = numSay(totalOf(cur.t, onesLit));
+    if (onesLit === cur.o) {
+      phase = 'total';
+      line += ' ' + onesDoneSay(cur.t, cur.o);
+      setLead();
+    }
+    speak(line);
+  }
+
+  /* count the whole picture out loud: ten, twenty, thirty, thirty-one ... */
+  function countAll(then) {
+    var token = ++countToken;
+    flowToken++;
+    clearCount();
+    var t = cur.t, o = cur.o, steps = [], i = 0;
+    if (!o) els.onesCount.textContent = '';
+    phase = 'tens';
+    setLead();
+    var rodStep = function (k) {
+      return function () {
+        lightRod(k);
+        tensLit = k + 1;
+        if (tensLit === t) { phase = o ? 'ones' : 'total'; setLead(); }
+        speak(numSay(10 * (k + 1)), null, 0.85);
+      };
+    };
+    var cubeStep = function (k) {
+      return function () {
+        lightCube(k);
+        onesLit = k + 1;
+        if (onesLit === o) { phase = 'total'; setLead(); }
+        speak(numSay(totalOf(t, k + 1)), null, 0.85);
+      };
+    };
+    for (var k = 0; k < t; k++) steps.push(rodStep(k));
+    for (k = 0; k < o; k++) steps.push(cubeStep(k));
+    (function tick() {
+      if (token !== countToken) return;
+      if (i >= steps.length) {
+        tensLit = t;
+        onesLit = o;
+        if (!o) els.onesCount.textContent = '0';
+        phase = 'total';
+        setLead();
+        setTimeout(function () { if (token === countToken && then) then(); }, 250);
+        return;
+      }
+      steps[i]();
+      i++;
+      setTimeout(tick, slow ? 1100 : 850);
+    })();
+  }
+
+  function answer(n, tile) {
+    if (mode !== 'maths' || busy) return;
+    stopAll();
+    var right = totalOf(cur.t, cur.o);
+    if (n !== right) {
+      attempts++;
+      tile.classList.remove('wrong');
+      void tile.offsetWidth;
+      tile.classList.add('wrong');
+      if (attempts >= 2) {
+        busy = true;
+        var my = roundToken;
+        speak(notSay(n, true), function () {
+          countAll(function () {
+            busy = false;
+            var tiles = els.choices.querySelectorAll('.tile');
+            for (var i = 0; i < tiles.length; i++) {
+              if (+tiles[i].dataset.n === right) tiles[i].classList.add('hint');
+            }
+            speak(showMathsSay(cur.t, cur.o));
+          });
+        });
+        /* never leave the tiles locked */
+        setTimeout(function () { if (my === roundToken) busy = false; }, 20000);
+      } else {
+        speak(notSay(n, false));
+      }
+      return;
+    }
+    finishNumber(tile);
+  }
+
+  function finishNumber(tile) {
+    mode = 'mathsDone';
+    var t = cur.t, o = cur.o, i;
+    for (i = tensLit; i < t; i++) lightRod(i);
+    for (i = onesLit; i < o; i++) lightCube(i);
+    tensLit = t;
+    onesLit = o;
+    els.tensCount.textContent = String(t);
+    els.onesCount.textContent = String(o);
+    var tiles = els.choices.querySelectorAll('.tile');
+    for (i = 0; i < tiles.length; i++) tiles[i].classList.remove('hint', 'wrong');
+    tile.classList.add('right');
+    done.push({ n: { t: t, o: o } });
+    goal();
+    els.lead.innerHTML = 'GOAL! ⚽ <span class="t">' + t + (t === 1 ? ' ten' : ' tens') + '</span> + <span class="o">' +
+      o + (o === 1 ? ' one' : ' ones') + '</span> = ' + totalOf(t, o);
+    els.nextBtn.textContent = round === MATHS_ROUNDS - 1 ? 'Half time ➜' : 'Next ➜';
+    show(['lead', 'pic', 'choices', 'btnRow'], ['sayBtn', 'nextBtn']);
+    speak(goalMathsSay(t, o));
+  }
+
+  /* ================= Second half: adjectives with Rapunzel ================= */
+  function clearRapunzel() {
+    els.feelBox.innerHTML = '';
+    els.lookL.innerHTML = '';
+    els.lookR.innerHTML = '';
+    lookSide = 0;
+  }
+
+  function enterWord() {
+    stopAll();
+    roundToken++;
+    mode = 'word';
+    busy = false;
+    cur = wordQueue[round];
+    attempts = 0;
+    els.half.textContent = '👸 Second half · ' + (round + 1) + '/' + WORD_ROUNDS;
+    els.card.classList.remove('got');
+    els.card.querySelector('.pic').textContent = cur.pic;
+    els.card.querySelector('.word').textContent = cur.w;
+    els.lead.innerHTML = '<span class="l">Outside</span> or <span class="f">inside</span>? 👆';
+    els.nextBtn.textContent = 'Next ➜';
+    show(['lead', 'card', 'rap', 'btnRow'], ['sayBtn', 'hintBtn']);
+    if (round === 0) playWordIntro();
+    else {
+      var my = roundToken;
+      setTimeout(function () { if (my === roundToken && mode === 'word' && attempts === 0) speak(cardSay(cur)); }, 300);
+    }
+  }
+
+  function playWordIntro() {
+    sequence([
+      { say: ENG_INTRO[0] },
+      { say: ENG_INTRO[1] },
+      { act: function () { flash(els.rap, 'glow', 3500); }, say: ENG_INTRO[2] },
+      { act: function () { flash(els.inside, 'glow', 3500); }, say: ENG_INTRO[3] },
+      { say: cardSay(cur) }
+    ]);
+  }
+
+  function placeChip(x) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pchip ' + x.kind;
+    b.textContent = x.pic + ' ' + x.w;
+    b.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (mode === 'word') { tapZone(x.kind); return; }
+      stopAll();
+      speak(placedSay(x));
+    });
+    if (x.kind === 'feel') els.feelBox.appendChild(b);
+    else { (lookSide % 2 ? els.lookR : els.lookL).appendChild(b); lookSide++; }
+  }
+
+  function tapZone(kind) {
+    if (mode === 'word' && !busy) { judgeWord(kind); return; }
+    if (mode === 'wordDone' || mode === 'word') { stopAll(); speak(zoneSay(kind)); }
+  }
+
+  function judgeWord(kind) {
+    stopAll();
+    els.rap.classList.remove('glow');
+    els.inside.classList.remove('glow');
+    if (kind === cur.kind) {
+      mode = 'wordDone';
+      placeChip(cur);
+      els.card.classList.add('got');
+      done.push({ x: cur });
+      goal();
+      els.lead.innerHTML = 'GOAL! ⚽ ' + (cur.kind === 'feel'
+        ? '<span class="f">' + cur.w + '</span> is a feeling 💗'
+        : '<span class="l">' + cur.w + '</span> is appearance 👀');
+      els.nextBtn.textContent = round === WORD_ROUNDS - 1 ? 'Full time ➜' : 'Next ➜';
+      show(['lead', 'card', 'rap', 'btnRow'], ['sayBtn', 'nextBtn']);
+      speak(yesSay(cur));
+      return;
+    }
+    attempts++;
+    var el = kind === 'feel' ? els.inside : els.rap;
+    el.classList.remove('wrong');
+    void el.offsetWidth;
+    el.classList.add('wrong');
+    if (attempts >= 2) {
+      flash(cur.kind === 'feel' ? els.inside : els.rap, 'glow', 6000);
+      speak(showWordSay(cur));
+    } else {
+      speak(tryAgainSay(cur));
+    }
+  }
+
+  /* ================= Board ================= */
+  function chipSay(d) { return d.n ? makeSay(d.n.t, d.n.o) : placedSay(d.x); }
+
+  function renderBoard(list) {
+    els.board.innerHTML = '';
+    list.forEach(function (d, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      if (d.n) {
+        b.className = 'chip';
+        b.innerHTML = totalOf(d.n.t, d.n.o) + '<small><span class="t">' + d.n.t + (d.n.t === 1 ? ' ten' : ' tens') +
+          '</span> · <span class="o">' + d.n.o + (d.n.o === 1 ? ' one' : ' ones') + '</span></small>';
+      } else {
+        b.className = 'chip ' + d.x.kind;
+        b.innerHTML = d.x.pic + ' ' + d.x.w + '<small>' + (d.x.kind === 'feel' ? 'inside · feeling' : 'outside · appearance') + '</small>';
+      }
+      b.addEventListener('click', function () { sayChip(list, i); });
+      els.board.appendChild(b);
+    });
+  }
+
+  var boardList = [];
+  function sayChip(list, i) {
+    stopAll();
+    var chips = els.board.querySelectorAll('.chip');
+    for (var c = 0; c < chips.length; c++) chips[c].classList.toggle('saying', c === i);
+    speak(chipSay(list[i]), function () { if (chips[i]) chips[i].classList.remove('saying'); });
+  }
+
+  function sayAll() {
+    var chips = els.board.querySelectorAll('.chip');
+    var list = [];
+    boardList.forEach(function (d, i) {
+      list.push({
+        act: function () { for (var c = 0; c < chips.length; c++) chips[c].classList.toggle('saying', c === i); },
+        say: chipSay(d)
+      });
+    });
+    list.push({ act: function () { for (var c = 0; c < chips.length; c++) chips[c].classList.remove('saying'); } });
+    stopAll();
+    sequence(list);
+  }
+
+  function enterHalfTime() {
+    mode = 'board';
+    half = 2;
+    round = 0;
+    boardList = done.slice();
+    els.half.textContent = 'Half time';
+    els.boardTitle.textContent = '📣 Half time!';
+    els.boardText.textContent = 'Next: adjectives with Rapunzel 👸';
+    els.boardBtn.textContent = 'Second half ➜';
+    renderBoard(boardList);
+    show(['boardBox']);
+    speak(halfTimeSay(done.length));
+  }
+
+  function enterFullTime() {
+    mode = 'board';
+    half = 3;
+    boardList = done.slice();
+    els.half.textContent = 'Full time';
+    els.boardTitle.textContent = '🏆 Full time!';
+    els.boardText.textContent = done.length + ' ⚽';
+    els.boardBtn.textContent = 'Play again ⚽';
+    renderBoard(boardList);
+    show(['boardBox']);
+    celebrate(45);
+    speak(fullTimeSay(done.length));
+  }
+
+  /* ================= Match ================= */
+  function buildQueues() {
+    var extra = 2 + Math.floor(Math.random() * 4);
+    var tens = [1, 2, 3, 4, 5, extra].sort(function (a, b) { return a - b; });
+    var used = {};
+    mathsQueue = tens.map(function (t, i) {
+      var o, guard = 0;
+      do {
+        o = (i >= 3 && Math.random() < 0.2) ? 0 : 1 + Math.floor(Math.random() * 9);
+      } while (used[totalOf(t, o)] && ++guard < 50);
+      used[totalOf(t, o)] = 1;
+      return { t: t, o: o };
+    });
+    wordQueue = shuffle(shuffle(FEELINGS).slice(0, WORD_ROUNDS / 2)
+      .concat(shuffle(LOOKS).slice(0, WORD_ROUNDS / 2)));
+  }
+
+  function startMatch() {
+    stopAll();
+    buildQueues();
+    done = [];
+    half = 1;
+    round = 0;
+    clearRapunzel();
+    enterMaths();
+  }
+
+  function next() {
+    stopAll();
+    if (mode === 'mathsDone') {
+      round++;
+      if (round >= MATHS_ROUNDS) enterHalfTime(); else enterMaths();
+    } else if (mode === 'wordDone') {
+      round++;
+      if (round >= WORD_ROUNDS) enterFullTime(); else enterWord();
+    }
+  }
+
+  /* ================= Wiring ================= */
+  els.playBtn.addEventListener('click', function () {
+    audioReady();               /* iOS: the audio has to start inside this tap */
+    if (hasSpeech) {
+      pickVoice();
+      /* iOS: speech has to start inside this tap */
+      try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch (e) {}
+    }
+    preload(phraseList());
+    els.startOverlay.remove();
+    startMatch();
+  });
+
+  els.tensArea.addEventListener('click', tapTens);
+  els.onesArea.addEventListener('click', tapOnes);
+
+  els.card.addEventListener('click', function () {
+    if (!cur || !cur.w) return;
+    stopAll();
+    speak(mode === 'wordDone' ? placedSay(cur) : cardSay(cur));
+  });
+  els.rap.addEventListener('click', function (e) {
+    tapZone(els.inside.contains(e.target) ? 'feel' : 'look');
+  });
+
+  els.countBtn.addEventListener('click', function () {
+    if (mode !== 'maths' || busy) return;
+    stopAll();
+    countAll(function () { speak(promptSay('total', cur.t, cur.o)); });
+  });
+  els.hintBtn.addEventListener('click', function () {
+    if (mode !== 'word') return;
+    stopAll();
+    speak(hintSay());
+  });
+  els.sayBtn.addEventListener('click', function () {
+    if (busy) return;           /* the picture is being counted with him */
+    stopAll();
+    if (mode === 'maths') speak(promptSay(phase, cur.t, cur.o));
+    else if (mode === 'mathsDone') speak(makeSay(cur.t, cur.o));
+    else if (mode === 'word') speak(cardSay(cur));
+    else if (mode === 'wordDone') speak(placedSay(cur));
+  });
+  els.nextBtn.addEventListener('click', next);
+
+  els.boardSayBtn.addEventListener('click', sayAll);
+  els.boardBtn.addEventListener('click', function () {
+    stopAll();
+    if (half === 2) enterWord();
+    else startMatch();
+  });
+
+  els.settingsBtn.addEventListener('click', function () {
+    els.settingsPanel.classList.toggle('hidden');
+  });
+  els.slowToggle.checked = slow;
+  els.slowToggle.addEventListener('change', function () {
+    slow = this.checked;
+    save();
+    els.settingsPanel.classList.add('hidden');
+  });
+  els.resetBtn.addEventListener('click', function () {
+    if (confirm('Reset all footballs?')) {
+      footballs = 0;
+      save();
+      renderScore(false);
+      els.settingsPanel.classList.add('hidden');
+    }
+  });
+
+  renderScore(false);
+})();
+</script>
+</body>
+</html>
