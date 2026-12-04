@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#5b3416">
+<title>Describe your Teddy Bear ⚽</title>
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="icon" href="../icons/icon-192.png" sizes="192x192">
+<meta name="apple-mobile-web-app-title" content="Teddy Bear">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Segoe UI", "Comic Sans MS", "Helvetica Neue", Arial, sans-serif;
+    background: linear-gradient(160deg, #2d1a0c 0%, #7c4a1e 52%, #2d1a0c 100%);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* ---------- Header ---------- */
+  header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    padding-top: calc(10px + env(safe-area-inset-top));
+    background: rgba(0,0,0,.24);
+  }
+  header .home {
+    text-decoration: none;
+    color: #fff;
+    font-size: 1.6rem;
+    line-height: 1;
+    padding: 6px 10px;
+    border-radius: 12px;
+    background: rgba(255,255,255,.15);
+  }
+  header h1 { font-size: clamp(1.1rem, 3.2vw, 1.6rem); flex: 0 1 auto; min-width: 0; }
+  @media (max-width: 620px) { header h1 { display: none; } }
+  #half {
+    font-size: clamp(.75rem, 2vw, .95rem);
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(0,0,0,.3);
+    white-space: nowrap;
+  }
+  #score {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  #score .ball.new { display: inline-block; animation: bounceIn .8s ease; }
+  #score .count { font-weight: 800; font-size: 1.3rem; margin-left: 6px; }
+  @keyframes bounceIn {
+    0% { transform: scale(0) rotate(-40deg); }
+    60% { transform: scale(1.4) rotate(10deg); }
+    100% { transform: scale(1) rotate(0); }
+  }
+  #settingsBtn {
+    background: none; border: none; color: #fff;
+    font-size: 1.2rem; opacity: .45; cursor: pointer; padding: 6px;
+  }
+
+  /* ---------- Stage ---------- */
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(8px, 2vh, 20px);
+    padding: clamp(8px, 2vh, 22px) 12px calc(clamp(10px, 2.4vh, 24px) + env(safe-area-inset-bottom));
+    text-align: center;
+  }
+  .hidden { display: none !important; }
+  .lead { font-size: clamp(1.05rem, 2.8vmin, 1.5rem); font-weight: 700; max-width: 34ch; }
+
+  /* ---------- Teddy bears ---------- */
+  .bear {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .bear svg { height: 100%; max-width: 100%; display: block; }
+  .bear.small svg { height: 58%; }
+
+  .card {
+    --w: min(clamp(92px, 29vw, 210px), 33vh);
+    width: var(--w);
+    height: calc(var(--w) * 1.2);
+    padding: 8px 8px 10px;
+    font-family: inherit;
+    background: #fff7ed;
+    border: none;
+    border-bottom: 7px solid rgba(0,0,0,.28);
+    border-radius: 22px;
+    cursor: pointer;
+    transition: opacity .25s ease;
+  }
+  .card:active { transform: translateY(4px); border-bottom-width: 3px; }
+  .card.wrong { background: #fecaca; animation: shake .4s ease; }
+  .card.out { opacity: .35; }
+  .card.right {
+    background: #fef9c3;
+    box-shadow: 0 0 0 6px #facc15;
+    animation: pulse 1.2s ease infinite;
+  }
+  .card.saying { box-shadow: 0 0 0 5px #fde047; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-10px); }
+    75% { transform: translateX(10px); }
+  }
+  @keyframes pulse {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+
+  #cards {
+    display: flex;
+    gap: clamp(8px, 2vw, 22px);
+    justify-content: center;
+  }
+
+  /* intro: Old Bear in the attic */
+  #introBox { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  #attic {
+    --w: min(clamp(150px, 44vw, 280px), 44vh);
+    width: var(--w);
+    height: calc(var(--w) * 1.05);
+    position: relative;
+    background: linear-gradient(180deg, #78350f 0%, #92400e 100%);
+    clip-path: polygon(50% 0, 100% 42%, 100% 100%, 0 100%, 0 42%);
+    border-radius: 6px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0 18% 6%;
+  }
+  #attic .bear { height: 62%; }
+
+  /* ---------- Make your own teddy ---------- */
+  #maker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(10px, 3vw, 30px);
+  }
+  #preview {
+    --w: min(clamp(120px, 34vw, 240px), 36vh);
+    width: var(--w);
+    height: calc(var(--w) * 1.2);
+    padding: 10px;
+    font-family: inherit;
+    background: #fff7ed;
+    border: 5px dashed #fde047;
+    border-radius: 26px;
+    cursor: pointer;
+  }
+  #preview.done { border-style: solid; }
+  #options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(6px, 1.6vw, 14px);
+    justify-content: center;
+    max-width: 560px;
+  }
+  .opt {
+    --w: min(clamp(68px, 17vw, 118px), 19vh);
+    width: var(--w);
+    height: calc(var(--w) * 1.2);
+    padding: 6px;
+    font-family: inherit;
+    background: #fff7ed;
+    border: none;
+    border-bottom: 6px solid rgba(0,0,0,.28);
+    border-radius: 18px;
+    cursor: pointer;
+  }
+  .opt:active { transform: translateY(4px); border-bottom-width: 2px; }
+
+  /* ---------- Buttons ---------- */
+  .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .btn {
+    font-family: inherit;
+    font-weight: 800;
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+    padding: clamp(11px, 2vh, 17px) clamp(20px, 5vw, 40px);
+    font-size: clamp(1rem, 2.8vmin, 1.4rem);
+    box-shadow: 0 8px 0 rgba(0,0,0,.25);
+    background: linear-gradient(145deg, #3b82f6, #1d4ed8);
+  }
+  .btn:active { transform: translateY(5px); box-shadow: 0 3px 0 rgba(0,0,0,.25); }
+  .btn.big { background: linear-gradient(145deg, #f59e0b, #d97706); }
+  .btn.quiet {
+    background: rgba(0,0,0,.32);
+    box-shadow: none;
+    font-size: clamp(.9rem, 2.2vmin, 1.15rem);
+    padding: clamp(10px, 1.6vh, 14px) clamp(16px, 4vw, 30px);
+  }
+
+  /* ---------- Board ---------- */
+  #boardBox { display: flex; flex-direction: column; align-items: center; gap: clamp(10px, 2vh, 18px); }
+  #boardTitle { font-size: clamp(1.5rem, 5.6vmin, 2.8rem); font-weight: 800; }
+  #board {
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(6px, 1.4vmin, 12px);
+    justify-content: center;
+    max-width: 760px;
+  }
+  #board .card { --w: min(clamp(64px, 15vw, 110px), 16vh); }
+
+  /* ---------- Overlays ---------- */
+  #startOverlay, #settingsPanel { position: fixed; z-index: 60; }
+  #startOverlay {
+    inset: 0;
+    background: linear-gradient(160deg, #2d1a0c 0%, #7c4a1e 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(16px, 4vh, 34px);
+    text-align: center;
+    padding: 24px;
+  }
+  #startOverlay h2 { font-size: clamp(1.5rem, 6vmin, 2.8rem); }
+  #startOverlay p { max-width: 30ch; opacity: .92; font-size: clamp(.95rem, 2.4vmin, 1.2rem); line-height: 1.5; }
+  #startBear { width: clamp(90px, 22vmin, 160px); height: clamp(108px, 26vmin, 192px); }
+  #playBtn { font-size: clamp(1.6rem, 5vmin, 2.6rem); padding: clamp(16px, 3vh, 26px) clamp(34px, 8vw, 64px); }
+  #settingsPanel {
+    top: 58px; right: 12px;
+    background: #fff; color: #1e293b;
+    border-radius: 16px; padding: 16px;
+    box-shadow: 0 12px 32px rgba(0,0,0,.4);
+    display: flex; flex-direction: column; gap: 10px; font-size: .95rem;
+  }
+  #settingsPanel button {
+    font-family: inherit; font-size: .95rem; padding: 8px 12px;
+    border-radius: 10px; border: 1px solid #cbd5e1; background: #f1f5f9; cursor: pointer;
+  }
+
+  .confetti {
+    position: fixed;
+    top: -6vh;
+    font-size: 2rem;
+    animation: fall linear forwards;
+    pointer-events: none;
+    z-index: 40;
+  }
+  @keyframes fall { to { transform: translateY(112vh) rotate(360deg); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="home" href="../" title="All games">🏠</a>
+  <h1>Describe your teddy bear</h1>
+  <span id="half">Kick off</span>
+  <div id="score"></div>
+  <button id="settingsBtn" title="Settings">⚙</button>
+</header>
+
+<main>
+  <p class="lead hidden" id="lead"></p>
+
+  <div id="introBox" class="hidden">
+    <div id="attic"></div>
+  </div>
+
+  <div id="cards" class="hidden"></div>
+
+  <div id="maker" class="hidden">
+    <button id="preview" type="button"></button>
+    <div id="options"></div>
+  </div>
+
+  <div class="row hidden" id="btnRow">
+    <button class="btn quiet" id="sayBtn">🔊 Say it again</button>
+    <button class="btn big" id="nextBtn">Next ➜</button>
+  </div>
+
+  <div id="boardBox" class="hidden">
+    <div id="boardTitle"></div>
+    <p id="boardText" class="lead"></p>
+    <div id="board"></div>
+    <div class="row">
+      <button class="btn quiet" id="boardSayBtn">🔊 Say them all</button>
+      <button class="btn big" id="boardBtn"></button>
+    </div>
+  </div>
+</main>
+
+<div id="startOverlay">
+  <div id="startBear" class="bear"></div>
+  <h2>⚽ Old Bear ⚽</h2>
+  <p>Listen and find the teddy bear.<br>Then make your own teddy bear and describe it.</p>
+  <button id="playBtn" class="btn big">▶ Kick off</button>
+</div>
+
+<div id="settingsPanel" class="hidden">
+  <label><input type="checkbox" id="slowToggle"> Slower talking</label>
+  <button id="resetBtn">Reset score</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ================= Homework =================
+     English Homework - Week 1. "In English this week we started reading our
+     new book 'Old Bear'. It is a story all about some teddy bears who go on an
+     adventure to save their friend from the attic.  Task - Please take a
+     picture of your own teddy bear from home and describe them by recording
+     your voice."
+
+     The game drills describing a teddy bear out loud.
+     First half (six rounds): a teddy bear is described ("My teddy bear is big
+     and brown. It has a red bow.") and he finds it among three drawn bears.
+     Rounds one and two say only the colour, three and four size and colour,
+     five and six add what the bear has. The wrong bears differ in exactly one
+     thing, so he has to listen to every word.
+     Second half (three rounds): he makes his own teddy bear (colour, big or
+     small, what it has) and hears it described, then says it himself — the
+     same sentences he will record for the homework.
+     One football ⚽ for every bear found and every bear made. */
+
+  var CONFETTI = ['⚽', '⭐', '🎉', '🌟', '🧸', '🎀'];
+
+  /* ==== TEXT-CORE ====
+     Everything the game can say is built in here and nowhere else. It touches
+     no DOM, so the phrase list for the voice clips can be generated straight
+     out of this block. */
+
+  var FIND_ROUNDS = 6;              /* first half: find the teddy bear */
+  var MAKE_ROUNDS = 3;              /* second half: make your own */
+
+  var WORDS = ['zero', 'one', 'two', 'three', 'four', 'five',
+               'six', 'seven', 'eight', 'nine', 'ten'];
+
+  var COLOURS = ['brown', 'white', 'grey', 'pink', 'yellow'];
+  var SIZES = ['big', 'small'];
+  var ITEMS = ['a red bow', 'a blue scarf', 'a green hat', 'a purple jumper'];
+
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  /* t = { c: colour, s: size, i: item }. level 1 says the colour, level 2
+     size and colour, level 3 also what the bear has. who: 'My' or 'That'. */
+  function describeSay(t, level, who) {
+    var w = who || 'My';
+    var line = level >= 2
+      ? w + ' teddy bear is ' + t.s + ' and ' + t.c + '.'
+      : w + ' teddy bear is ' + t.c + '.';
+    if (level >= 3 && t.i) line += ' It has ' + t.i + '.';
+    return line;
+  }
+
+  var INTRO_SAY = 'In English this week we started reading our new book, Old Bear. ' +
+    'It is a story all about some teddy bears who go on an adventure to save their friend from the attic. ' +
+    'Let us describe teddy bears!';
+
+  function findAskSay(t, level, first) {
+    return (first ? 'Listen. Find my teddy bear. ' : '') + describeSay(t, level) +
+           ' Which one is my teddy bear?';
+  }
+  function wrongSay(tapped, target, level) {
+    return 'Not that one. ' + describeSay(tapped, level, 'That') +
+           ' Listen again. ' + describeSay(target, level);
+  }
+  function showSay(target, level) {
+    return 'This is my teddy bear. ' + describeSay(target, level) + ' Let us try the next one.';
+  }
+  var PRAISE = ['Goal!', 'Yes, that is my teddy bear!', 'Brilliant!', 'Well done!'];
+  function rightSay(t, level, k) { return PRAISE[k % PRAISE.length] + ' ' + describeSay(t, level); }
+
+  function teddiesSay(n) { return WORDS[n] + (n === 1 ? ' teddy bear' : ' teddy bears'); }
+  function halfTimeSay(n) {
+    return 'Half time! You found ' + teddiesSay(n) + '. ' +
+           'In the second half, make your own teddy bear and describe it.';
+  }
+
+  /* second half: the three questions, in this order */
+  var ASK = {
+    c: 'What colour is your teddy bear?',
+    s: 'Is your teddy bear big or small?',
+    i: 'What does your teddy bear have?'
+  };
+  function makeIntroSay(k) {
+    return (k === 0 ? 'Make your own teddy bear. ' : 'Make another teddy bear. ') + ASK.c;
+  }
+  /* a choice tapped: "Brown." / "Big." / "A red bow." */
+  function optionSay(word) { return cap(word) + '.'; }
+  function pickSay(word, nextKey) { return optionSay(word) + ' ' + ASK[nextKey]; }
+  function madeSay(t) {
+    return optionSay(t.i) + ' Here is your teddy bear. Say it like this. ' + describeSay(t, 3) +
+           ' Your turn! Describe your teddy bear. Say it out loud!';
+  }
+
+  function goalsSay(n) { return WORDS[n] + (n === 1 ? ' goal' : ' goals'); }
+  function fullTimeSay(n) {
+    return 'Full time! You scored ' + goalsSay(n) + '. ' +
+           'At home, take a picture of your teddy bear. Then describe your teddy bear, just like here!';
+  }
+
+  function norm(t) { return String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); }
+  function bare(t) { return norm(t).replace(/[.!?]+$/, ''); }
+
+  /* A line is spoken segment by segment, split after . ! ? and a space, and
+     every segment is its own clip. Written out by hand because a lookbehind
+     regex would not parse on older phones. */
+  function segments(text) {
+    var t = norm(text), out = [], buf = '', i = 0;
+    while (i < t.length) {
+      var ch = t.charAt(i);
+      buf += ch;
+      i++;
+      if ((ch === '.' || ch === '!' || ch === '?') && /\s/.test(t.charAt(i))) {
+        while (i < t.length && /\s/.test(t.charAt(i))) i++;
+        if (buf.trim()) out.push(buf.trim());
+        buf = '';
+      }
+    }
+    if (buf.trim()) out.push(buf.trim());
+    return out;
+  }
+
+  /* every line the game can play, one segment per entry */
+  function phraseList() {
+    var out = [], seen = {}, a, b, c, n, k, w, lvl, whos = ['My', 'That'];
+    function add(s) { var key = bare(s); if (key && !seen[key]) { seen[key] = 1; out.push(s); } }
+    function addAll(text) { var p = segments(text); for (var j = 0; j < p.length; j++) add(p[j]); }
+    var all = [];
+    for (a = 0; a < COLOURS.length; a++) {
+      for (b = 0; b < SIZES.length; b++) {
+        for (c = 0; c < ITEMS.length; c++) all.push({ c: COLOURS[a], s: SIZES[b], i: ITEMS[c] });
+      }
+    }
+    addAll(INTRO_SAY);
+    for (k = 0; k < all.length; k++) {
+      for (lvl = 1; lvl <= 3; lvl++) {
+        for (w = 0; w < whos.length; w++) addAll(describeSay(all[k], lvl, whos[w]));
+        addAll(findAskSay(all[k], lvl, true));
+        addAll(findAskSay(all[k], lvl, false));
+        addAll(showSay(all[k], lvl));
+        for (n = 0; n < PRAISE.length; n++) addAll(rightSay(all[k], lvl, n));
+      }
+      addAll(wrongSay(all[k], all[(k + 1) % all.length], 3));
+      addAll(madeSay(all[k]));
+    }
+    for (n = 0; n <= FIND_ROUNDS; n++) addAll(halfTimeSay(n));
+    for (k = 0; k < MAKE_ROUNDS; k++) addAll(makeIntroSay(k));
+    for (a = 0; a < COLOURS.length; a++) { addAll(optionSay(COLOURS[a])); addAll(pickSay(COLOURS[a], 's')); }
+    for (b = 0; b < SIZES.length; b++) { addAll(optionSay(SIZES[b])); addAll(pickSay(SIZES[b], 'i')); }
+    for (c = 0; c < ITEMS.length; c++) addAll(optionSay(ITEMS[c]));
+    addAll(ASK.c); addAll(ASK.s); addAll(ASK.i);
+    for (n = 0; n <= FIND_ROUNDS + MAKE_ROUNDS; n++) addAll(fullTimeSay(n));
+    return out;
+  }
+  /* ==== END TEXT-CORE ==== */
+
+  if (typeof window === 'undefined') return;
+  window.__phrases = phraseList;
+
+  /* ================= State ================= */
+  var SCORE_KEY = 'jackHw_hw20261204englishhomeworkweek12';
+  var SLOW_KEY  = 'jackHw_hw20261204englishhomeworkweek12_slow';
+
+  var footballs = parseInt(localStorage.getItem(SCORE_KEY) || '0', 10) || 0;
+  var slow      = localStorage.getItem(SLOW_KEY) === 'yes';
+
+  var half = 1;
+  var round = 0;
+  var goals = 0;          /* goals this match */
+  var found = [];         /* { t, level } found this match */
+  var made = [];          /* teddy bears made this match */
+  var puzzle = null;      /* { target, level, cards } */
+  var attempts = 0;
+  var busy = false;
+  var lastColour = null;
+  var mine = null;        /* the teddy bear being made: { c, s, i } */
+  var makeStep = 'c';     /* c | s | i | done */
+  var mode = 'start';     /* start | intro | find | found | make | made | board */
+  var flowToken = 0;      /* cancels a talking sequence */
+
+  var $ = function (id) { return document.getElementById(id); };
+  var els = {
+    score: $('score'), half: $('half'), lead: $('lead'),
+    introBox: $('introBox'), attic: $('attic'),
+    cards: $('cards'), maker: $('maker'), preview: $('preview'), options: $('options'),
+    btnRow: $('btnRow'), sayBtn: $('sayBtn'), nextBtn: $('nextBtn'),
+    boardBox: $('boardBox'), boardTitle: $('boardTitle'), boardText: $('boardText'),
+    board: $('board'), boardSayBtn: $('boardSayBtn'), boardBtn: $('boardBtn'),
+    startOverlay: $('startOverlay'), startBear: $('startBear'), playBtn: $('playBtn'),
+    settingsBtn: $('settingsBtn'), settingsPanel: $('settingsPanel'),
+    slowToggle: $('slowToggle'), resetBtn: $('resetBtn')
+  };
+
+  function save() {
+    localStorage.setItem(SCORE_KEY, String(footballs));
+    localStorage.setItem(SLOW_KEY, slow ? 'yes' : 'no');
+  }
+
+  /* ================= Voice =================
+     He cannot read yet, so every line is spoken. The browser's own voice
+     sounds like a computer, so every line is pre-rendered with a neural
+     en-GB voice (tools/build-audio.py) and played back through Web Audio,
+     segment by segment. speechSynthesis is only the fallback for a segment
+     that has no clip. speak() calls done() when the line has finished — with
+     a timer as a safety net, because iOS does not always fire onend. */
+  var hasSpeech = 'speechSynthesis' in window;
+  var hasAudio = !!(window.AudioContext || window.webkitAudioContext);
+  var hasTTS = hasSpeech || hasAudio;
+  var voice = null;
+
+  var CLIP_DIR = '../audio/hw-20261204-english-homework-week-1-2/';
+  var clips = null;          /* exact line -> mp3 file */
+  var clipsLoose = null;     /* the same without a final . ! ? */
+  var buffers = {};          /* file -> decoded AudioBuffer */
+  var spans = {};            /* file -> { start, dur }: the speech inside the clip */
+  var loading = {};          /* file -> in-flight promise */
+  var actx = null;
+  var sources = [];          /* clips still playing */
+  var speakToken = 0;        /* cancels a line that has been talked over */
+  window.__clipPlays = 0;    /* handy when checking the page is really using clips */
+  window.__clipMisses = [];  /* segments that had to fall back to speechSynthesis */
+
+  var clipsReady = (function () {
+    var load = (typeof fetch === 'function')
+      ? fetch(CLIP_DIR + 'manifest.json')
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (m) {
+            if (!m || !m.clips) return;
+            clips = m.clips;
+            clipsLoose = {};
+            for (var k in clips) {
+              var b = bare(k);
+              if (!(b in clipsLoose)) clipsLoose[b] = clips[k];
+            }
+          })
+          .catch(function () { /* no clips: Web Speech carries the game */ })
+      : Promise.resolve();
+    /* never let a stuck download keep the game silent */
+    return Promise.race([load, new Promise(function (res) { setTimeout(res, 3000); })]);
+  })();
+
+  function clipFor(text) {
+    var t = norm(text);
+    if (!t || !clips) return null;
+    return clips[t] || (clipsLoose ? clipsLoose[bare(t)] : null) || null;
+  }
+
+  /* iOS only starts audio inside a real tap: the context is made on the first
+     pointer down (the ▶ button) and resumed on every tap after that. */
+  function audioReady() {
+    if (!hasAudio) return null;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!actx) {
+      try { actx = new AC(); } catch (e) { hasAudio = false; return null; }
+    }
+    if (actx.state === 'suspended' && actx.resume) { try { actx.resume(); } catch (e) {} }
+    return actx;
+  }
+  document.addEventListener('pointerdown', audioReady, true);
+  document.addEventListener('touchstart', audioReady, true);
+
+  /* Every clip comes with a little silence in front and a longer tail behind.
+     Played back to back that is a robot pause, so only the speech is played
+     and the gap between two clips is a breath (GAP_MS). */
+  var GAP_MS = 170;
+  function speechSpan(buf) {
+    var d = buf.getChannelData(0), n = d.length, rate = buf.sampleRate;
+    var floor = 0.006;                         /* about -45 dB */
+    var a = 0, b = n - 1;
+    while (a < n && Math.abs(d[a]) < floor) a++;
+    while (b > a && Math.abs(d[b]) < floor) b--;
+    if (a >= b) return { start: 0, dur: buf.duration };
+    a = Math.max(0, a - Math.floor(rate * 0.04));
+    b = Math.min(n - 1, b + Math.floor(rate * 0.08));    /* the fade of the last sound */
+    return { start: a / rate, dur: (b - a + 1) / rate };
+  }
+
+  function loadClip(file) {
+    if (buffers[file]) return Promise.resolve(buffers[file]);
+    if (loading[file]) return loading[file];
+    if (!actx) {
+      if (typeof fetch === 'function') fetch(CLIP_DIR + file).catch(function () {});
+      return Promise.reject(new Error('no audio yet'));
+    }
+    var ac = audioReady();
+    if (!ac) return Promise.reject(new Error('no audio yet'));
+    loading[file] = fetch(CLIP_DIR + file)
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.arrayBuffer(); })
+      .then(function (ab) {
+        return new Promise(function (res, rej) {
+          var p = ac.decodeAudioData(ab, res, rej);
+          if (p && p.then) p.then(res, rej);
+        });
+      })
+      .then(function (buf) { buffers[file] = buf; spans[file] = speechSpan(buf); delete loading[file]; return buf; },
+            function (e) { delete loading[file]; throw e; });
+    return loading[file];
+  }
+
+  /* warm the clips so a tap answers at once */
+  function preload(list) {
+    if (!list || !list.length) return;
+    clipsReady.then(function () {
+      for (var i = 0; i < list.length; i++) {
+        var parts = segments(list[i]);
+        for (var j = 0; j < parts.length; j++) {
+          var f = clipFor(parts[j]);
+          if (f && !buffers[f]) loadClip(f).catch(function () {});
+        }
+      }
+    });
+  }
+
+  function pickVoice() {
+    if (!hasSpeech) return;
+    var vs = speechSynthesis.getVoices();
+    var en = vs.filter(function (v) { return /^en([-_]|$)/i.test(v.lang); });
+    var gb = en.filter(function (v) { return /GB/i.test(v.lang); });
+    var find = function (list, re) {
+      for (var i = 0; i < list.length; i++) if (re.test(list[i].name)) return list[i];
+      return null;
+    };
+    var female = /(Sonia|Libby|Hazel|Serena|Kate|Martha|Stephanie|Fiona|Samantha|Karen|Moira)/i;
+    var good = /(Enhanced|Premium|Natural)/i;
+    voice =
+      find(gb, good) ||
+      find(gb, /Google UK English Female/i) ||
+      find(gb, female) || gb[0] ||
+      find(en, good) || find(en, female) || en[0] || null;
+  }
+
+  function stopSpeaking() {
+    speakToken++;
+    for (var i = 0; i < sources.length; i++) {
+      try { sources[i].onended = null; sources[i].stop(0); } catch (e) {}
+    }
+    sources = [];
+    if (hasSpeech) { try { speechSynthesis.cancel(); } catch (e) {} }
+  }
+
+  /* the fallback: only used for a segment that has no clip */
+  function say(text, my, done, rate) {
+    window.__clipMisses.push(text);
+    var factor = slow ? 1.25 : 1;
+    if (!hasSpeech) {
+      setTimeout(function () { if (my === speakToken && done) done(); }, (600 + text.length * 45) * factor);
+      return;
+    }
+    var finished = false;
+    var guard = null;
+    var fin = function () {
+      if (finished) return;
+      finished = true;
+      clearTimeout(guard);
+      if (my === speakToken && done) done();
+    };
+    try {
+      var u = new SpeechSynthesisUtterance(text);
+      if (voice) u.voice = voice;
+      u.lang = 'en-GB';
+      u.rate = (rate || 0.9) * (slow ? 0.8 : 1);
+      u.onend = fin;
+      u.onerror = fin;
+      guard = setTimeout(fin, (2500 + text.length * 110) * factor);
+      /* iOS Safari drops an utterance queued in the same tick as cancel() */
+      setTimeout(function () { if (my === speakToken) speechSynthesis.speak(u); }, 40);
+    } catch (e) { fin(); }
+  }
+
+  /* Plays a list of clip texts one after another, a breath between them.
+     `done` fires after the last one, unless something talked over it. */
+  function speakParts(parts, done, rate) {
+    stopSpeaking();
+    var my = speakToken;
+    parts = (parts || []).filter(Boolean);
+    if (!parts.length) { if (done) done(); return; }
+    if (!hasTTS) {
+      var len = parts.join(' ').length;
+      if (done) setTimeout(function () { if (my === speakToken) done(); }, (600 + len * 45) * (slow ? 1.25 : 1));
+      return;
+    }
+    clipsReady.then(function () {
+      if (my !== speakToken) return;
+      (function step(i) {
+        if (my !== speakToken) return;
+        if (i >= parts.length) { if (done) done(); return; }
+        var onward = function () { step(i + 1); };
+        var file = clipFor(parts[i]);
+        var ac = file ? audioReady() : null;
+        if (file && ac) {
+          loadClip(file).then(function (buf) {
+            if (my !== speakToken) return;
+            var src = ac.createBufferSource();
+            src.buffer = buf;
+            src.connect(ac.destination);
+            src.onended = function () {
+              var k = sources.indexOf(src);
+              if (k >= 0) sources.splice(k, 1);
+              if (my === speakToken) setTimeout(function () { if (my === speakToken) onward(); }, GAP_MS);
+            };
+            sources.push(src);
+            window.__clipPlays++;
+            var span = spans[file] || { start: 0, dur: buf.duration };
+            src.start(0, span.start, span.dur);
+          }, function () { say(parts[i], my, onward, rate); });
+        } else {
+          say(parts[i], my, onward, rate);
+        }
+      })(0);
+    });
+  }
+
+  /* one line, cut into its segments */
+  function speak(text, done, rate) {
+    speakParts(segments(text), done, rate);
+  }
+
+  if (hasSpeech) {
+    pickVoice();
+    if (speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', pickVoice);
+  }
+
+  function stopAll() {
+    flowToken++;
+    stopSpeaking();
+  }
+
+  /* Run a list of { act, say } one after another, each line waiting for
+     the one before it to finish. Anything else that talks stops it. */
+  function sequence(list) {
+    var token = ++flowToken;
+    (function next(i) {
+      if (token !== flowToken || i >= list.length) return;
+      var s = list[i];
+      if (s.act) s.act();
+      if (s.say) speak(s.say, function () { setTimeout(function () { next(i + 1); }, 300); }, s.rate);
+      else setTimeout(function () { next(i + 1); }, s.wait || 500);
+    })(0);
+  }
+
+  /* ================= Drawing a teddy bear =================
+     One SVG for every bear, so colour, size and what it has can be seen
+     (an emoji cannot be recoloured). */
+  var FUR = {
+    brown:  ['#a0642c', '#d9a066'],
+    white:  ['#f8fafc', '#e2e8f0'],
+    grey:   ['#9ca3af', '#d1d5db'],
+    pink:   ['#f9a8d4', '#fce7f3'],
+    yellow: ['#facc15', '#fef08a']
+  };
+  var INK = '#3f2a1a';
+
+  function teddySVG(t) {
+    var f = FUR[t.c] || ['#e7e5e4', '#f5f5f4'];
+    var fur = f[0], light = f[1];
+    var st = ' stroke="' + INK + '" stroke-width="2"';
+    var jumper = t.i === 'a purple jumper';
+    var body = jumper ? '#7c3aed' : fur;
+    var s = '<svg viewBox="0 0 100 120" aria-hidden="true">';
+    if (!t.c) s += '<g opacity=".45" stroke-dasharray="4 3">';
+    /* ears */
+    s += '<circle cx="28" cy="20" r="11" fill="' + fur + '"' + st + '/>' +
+         '<circle cx="72" cy="20" r="11" fill="' + fur + '"' + st + '/>' +
+         '<circle cx="28" cy="20" r="5.5" fill="' + light + '"/>' +
+         '<circle cx="72" cy="20" r="5.5" fill="' + light + '"/>';
+    /* legs */
+    s += '<ellipse cx="35" cy="107" rx="12" ry="10" fill="' + fur + '"' + st + '/>' +
+         '<ellipse cx="65" cy="107" rx="12" ry="10" fill="' + fur + '"' + st + '/>' +
+         '<ellipse cx="35" cy="109" rx="6" ry="5" fill="' + light + '"/>' +
+         '<ellipse cx="65" cy="109" rx="6" ry="5" fill="' + light + '"/>';
+    /* body */
+    s += '<ellipse cx="50" cy="84" rx="26" ry="27" fill="' + body + '"' + st + '/>';
+    if (jumper) {
+      s += '<path d="M27 80 H73 M28 90 H72 M32 100 H68" stroke="#c4b5fd" stroke-width="4" fill="none"/>';
+    } else {
+      s += '<ellipse cx="50" cy="88" rx="15" ry="16" fill="' + light + '"/>';
+    }
+    /* arms */
+    s += '<ellipse cx="25" cy="78" rx="8.5" ry="15" transform="rotate(28 25 78)" fill="' + body + '"' + st + '/>' +
+         '<ellipse cx="75" cy="78" rx="8.5" ry="15" transform="rotate(-28 75 78)" fill="' + body + '"' + st + '/>';
+    if (jumper) {
+      s += '<circle cx="18.5" cy="90.5" r="5.5" fill="' + fur + '"' + st + '/>' +
+           '<circle cx="81.5" cy="90.5" r="5.5" fill="' + fur + '"' + st + '/>';
+    }
+    /* head */
+    s += '<circle cx="50" cy="42" r="24" fill="' + fur + '"' + st + '/>' +
+         '<ellipse cx="50" cy="51" rx="11" ry="8" fill="' + light + '"/>' +
+         '<circle cx="41" cy="38" r="3.2" fill="' + INK + '"/>' +
+         '<circle cx="59" cy="38" r="3.2" fill="' + INK + '"/>' +
+         '<circle cx="42" cy="37" r="1" fill="#fff"/>' +
+         '<circle cx="60" cy="37" r="1" fill="#fff"/>' +
+         '<ellipse cx="50" cy="48" rx="4.2" ry="3" fill="' + INK + '"/>' +
+         '<path d="M50 51 V54 M46 55 Q50 58 54 55" stroke="' + INK + '" stroke-width="1.6" fill="none" stroke-linecap="round"/>';
+    if (jumper) {
+      s += '<path d="M38 65 Q50 71 62 65" stroke="#c4b5fd" stroke-width="3" fill="none"/>';
+    }
+    /* what it has */
+    if (t.i === 'a red bow') {
+      s += '<path d="M50 67 L37 60 L37 74 Z M50 67 L63 60 L63 74 Z" fill="#dc2626" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/>' +
+           '<circle cx="50" cy="67" r="3.8" fill="#b91c1c" stroke="' + INK + '" stroke-width="1.5"/>';
+    } else if (t.i === 'a blue scarf') {
+      s += '<path d="M29 61 Q50 72 71 61 L71 69 Q50 80 29 69 Z" fill="#2563eb" stroke="' + INK + '" stroke-width="1.5"/>' +
+           '<path d="M59 71 L67 70 L69 90 L60 91 Z" fill="#2563eb" stroke="' + INK + '" stroke-width="1.5"/>' +
+           '<path d="M61 91 V95 M64 91 V95 M67 90 V94" stroke="#2563eb" stroke-width="1.6"/>';
+    } else if (t.i === 'a green hat') {
+      s += '<rect x="35" y="3" width="30" height="17" rx="3" fill="#16a34a" stroke="' + INK + '" stroke-width="1.5"/>' +
+           '<rect x="35.8" y="13" width="28.4" height="4" fill="#facc15"/>' +
+           '<ellipse cx="50" cy="20" rx="21" ry="4.5" fill="#16a34a" stroke="' + INK + '" stroke-width="1.5"/>';
+    }
+    if (!t.c) s += '</g><text x="50" y="92" text-anchor="middle" font-size="30" font-weight="900" fill="#78716c">?</text>';
+    s += '</svg>';
+    return s;
+  }
+
+  function teddyHTML(t) {
+    return '<div class="bear ' + (t.s === 'small' ? 'small' : 'big') + '">' + teddySVG(t) + '</div>';
+  }
+
+  /* ================= Small helpers ================= */
+  function celebrate(count) {
+    for (var i = 0; i < count; i++) {
+      var c = document.createElement('span');
+      c.className = 'confetti';
+      c.textContent = CONFETTI[Math.floor(Math.random() * CONFETTI.length)];
+      c.style.left = (Math.random() * 100) + 'vw';
+      c.style.animationDuration = (1.6 + Math.random() * 1.8) + 's';
+      c.style.animationDelay = (Math.random() * 0.4) + 's';
+      document.body.appendChild(c);
+      setTimeout(function (n) { n.remove(); }.bind(null, c), 4200);
+    }
+  }
+
+  function renderScore(justScored) {
+    var html = '';
+    if (footballs <= 9) {
+      for (var i = 0; i < footballs; i++) {
+        html += '<span class="ball' + (justScored && i === footballs - 1 ? ' new' : '') + '">⚽</span>';
+      }
+    } else {
+      html = '<span class="ball' + (justScored ? ' new' : '') + '">⚽</span><span class="count">× ' + footballs + '</span>';
+    }
+    els.score.innerHTML = html;
+  }
+
+  function scoreGoal() {
+    footballs++;
+    goals++;
+    save();
+    renderScore(true);
+    celebrate(22);
+  }
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function randOf(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function same(a, b) { return a.c === b.c && a.s === b.s && a.i === b.i; }
+
+  /* ================= Screens ================= */
+  var ALL = ['lead', 'introBox', 'cards', 'maker', 'btnRow', 'boardBox'];
+  function show(list, buttons) {
+    ALL.forEach(function (id) { els[id].classList.toggle('hidden', list.indexOf(id) === -1); });
+    buttons = buttons || [];
+    ['sayBtn', 'nextBtn'].forEach(function (id) {
+      els[id].classList.toggle('hidden', buttons.indexOf(id) === -1);
+    });
+  }
+
+  /* ================= Intro: Old Bear ================= */
+  function enterIntro() {
+    stopAll();
+    mode = 'intro';
+    els.half.textContent = 'Old Bear';
+    els.attic.innerHTML = teddyHTML({ c: 'brown', s: 'big', i: null });
+    els.lead.textContent = '📖 Old Bear is in the attic.';
+    els.nextBtn.textContent = "Let's go ➜";
+    show(['lead', 'introBox', 'btnRow'], ['sayBtn', 'nextBtn']);
+    playIntro();
+  }
+  function playIntro() {
+    var token = ++flowToken;
+    speak(INTRO_SAY, function () {
+      if (token === flowToken && mode === 'intro') setTimeout(function () {
+        if (token === flowToken && mode === 'intro') { round = 0; enterFind(); }
+      }, 400);
+    });
+  }
+
+  /* ================= First half: find the teddy bear ================= */
+  function levelOf(r) { return r < 2 ? 1 : r < 4 ? 2 : 3; }
+
+  /* the bear to find plus two that differ in exactly one thing */
+  function makePuzzle(level) {
+    var t;
+    do {
+      t = { c: randOf(COLOURS), s: level >= 2 ? randOf(SIZES) : 'big', i: level >= 3 ? randOf(ITEMS) : null };
+    } while (t.c === lastColour);
+    lastColour = t.c;
+    var keys = level === 1 ? ['c', 'c'] : level === 2 ? ['s', 'c'] : [randOf(['c', 's']), 'i'];
+    var others = [];
+    keys.forEach(function (key) {
+      var pool = key === 'c' ? COLOURS : key === 's' ? SIZES : ITEMS;
+      var d, tries = 0;
+      do {
+        d = { c: t.c, s: t.s, i: t.i };
+        d[key] = randOf(pool.filter(function (v) { return v !== t[key]; }));
+        tries++;
+      } while (tries < 30 && others.some(function (o) { return same(o, d); }));
+      others.push(d);
+    });
+    return { target: t, level: level, cards: shuffle([t].concat(others)) };
+  }
+
+  function enterFind() {
+    stopAll();
+    mode = 'find';
+    busy = false;
+    attempts = 0;
+    puzzle = makePuzzle(levelOf(round));
+    els.half.textContent = 'First half · ' + (round + 1) + '/' + FIND_ROUNDS;
+    els.lead.textContent = '👂 Listen. Which one is my teddy bear?';
+    els.cards.innerHTML = '';
+    puzzle.cards.forEach(function (t, i) {
+      var b = document.createElement('button');
+      b.className = 'card';
+      b.type = 'button';
+      b.innerHTML = teddyHTML(t);
+      b.addEventListener('click', function () { answer(i, b); });
+      els.cards.appendChild(b);
+    });
+    show(['lead', 'cards', 'btnRow'], ['sayBtn']);
+    var first = round === 0;
+    setTimeout(function () {
+      if (mode === 'find' && !busy && attempts === 0) speak(findAskSay(puzzle.target, puzzle.level, first));
+    }, 300);
+  }
+
+  function answer(i, card) {
+    if (mode !== 'find' || busy || card.getAttribute('data-out')) return;
+    stopAll();
+    var t = puzzle.cards[i];
+    var cards = els.cards.querySelectorAll('.card');
+    if (!same(t, puzzle.target)) {
+      attempts++;
+      card.setAttribute('data-out', '1');
+      card.classList.remove('wrong');
+      void card.offsetWidth;
+      card.classList.add('wrong');
+      setTimeout(function () { card.classList.remove('wrong'); card.classList.add('out'); }, 450);
+      if (attempts >= 2) {
+        /* show him, no football this time */
+        busy = true;
+        mode = 'found';
+        for (var k = 0; k < cards.length; k++) {
+          if (same(puzzle.cards[k], puzzle.target)) cards[k].classList.add('right');
+        }
+        els.lead.textContent = '👀 This is my teddy bear.';
+        els.nextBtn.textContent = nextLabel();
+        show(['lead', 'cards', 'btnRow'], ['sayBtn', 'nextBtn']);
+        speak(showSay(puzzle.target, puzzle.level));
+      } else {
+        speak(wrongSay(t, puzzle.target, puzzle.level));
+      }
+      return;
+    }
+    busy = true;
+    mode = 'found';
+    card.classList.add('right');
+    for (var j = 0; j < cards.length; j++) if (cards[j] !== card) cards[j].classList.add('out');
+    found.push({ t: puzzle.target, level: puzzle.level });
+    scoreGoal();
+    els.lead.textContent = 'GOAL! ⚽ ' + describeSay(puzzle.target, puzzle.level);
+    els.nextBtn.textContent = nextLabel();
+    show(['lead', 'cards', 'btnRow'], ['sayBtn', 'nextBtn']);
+    speak(rightSay(puzzle.target, puzzle.level, round));
+  }
+
+  function nextLabel() {
+    if (half === 1) return round === FIND_ROUNDS - 1 ? 'Half time ➜' : 'Next ➜';
+    return round === MAKE_ROUNDS - 1 ? 'Full time ➜' : 'Next ➜';
+  }
+
+  /* ================= Second half: make your own teddy bear ================= */
+  function enterMake() {
+    stopAll();
+    mode = 'make';
+    mine = { c: null, s: 'big', i: null };
+    makeStep = 'c';
+    els.half.textContent = 'Second half · ' + (round + 1) + '/' + MAKE_ROUNDS;
+    els.preview.classList.remove('done');
+    renderMaker();
+    show(['lead', 'maker']);
+    setTimeout(function () { if (mode === 'make' && makeStep === 'c') speak(makeIntroSay(round)); }, 300);
+  }
+
+  function renderMaker() {
+    els.preview.innerHTML = teddyHTML(mine);
+    els.options.innerHTML = '';
+    var list = [];
+    if (makeStep === 'c') {
+      els.lead.textContent = '🎨 ' + ASK.c;
+      list = COLOURS.map(function (c) { return { word: c, t: { c: c, s: 'big', i: null } }; });
+    } else if (makeStep === 's') {
+      els.lead.textContent = '📏 ' + ASK.s;
+      list = SIZES.map(function (s) { return { word: s, t: { c: mine.c, s: s, i: null } }; });
+    } else if (makeStep === 'i') {
+      els.lead.textContent = '🎀 ' + ASK.i;
+      list = ITEMS.map(function (it) { return { word: it, t: { c: mine.c, s: 'big', i: it } }; });
+    }
+    els.options.classList.toggle('hidden', !list.length);
+    list.forEach(function (o) {
+      var b = document.createElement('button');
+      b.className = 'opt';
+      b.type = 'button';
+      b.title = o.word;
+      b.innerHTML = teddyHTML(o.t);
+      b.addEventListener('click', function () { pick(o.word); });
+      els.options.appendChild(b);
+    });
+  }
+
+  function pick(word) {
+    if (mode !== 'make') return;
+    stopAll();
+    if (makeStep === 'c') {
+      mine.c = word;
+      makeStep = 's';
+      renderMaker();
+      speak(pickSay(word, 's'));
+    } else if (makeStep === 's') {
+      mine.s = word;
+      makeStep = 'i';
+      renderMaker();
+      speak(pickSay(word, 'i'));
+    } else if (makeStep === 'i') {
+      mine.i = word;
+      makeStep = 'done';
+      finishMake();
+    }
+  }
+
+  function finishMake() {
+    mode = 'made';
+    renderMaker();
+    els.preview.classList.add('done');
+    made.push({ c: mine.c, s: mine.s, i: mine.i });
+    scoreGoal();
+    els.lead.textContent = '🗣️ ' + describeSay(mine, 3) + ' Now you say it!';
+    els.sayBtn.textContent = '🔊 Hear it again';
+    els.nextBtn.textContent = nextLabel();
+    show(['lead', 'maker', 'btnRow'], ['sayBtn', 'nextBtn']);
+    speak(madeSay(mine));
+  }
+
+  /* ================= Next ================= */
+  function nextRound() {
+    stopAll();
+    els.sayBtn.textContent = '🔊 Say it again';
+    if (mode === 'intro') { round = 0; enterFind(); return; }
+    round++;
+    if (half === 1) {
+      if (round >= FIND_ROUNDS) enterHalfTime(); else enterFind();
+    } else {
+      if (round >= MAKE_ROUNDS) enterFullTime(); else enterMake();
+    }
+  }
+
+  /* ================= Board ================= */
+  var boardList = [];      /* { t, level } on the board */
+
+  function renderBoard(list) {
+    boardList = list;
+    els.board.innerHTML = '';
+    list.forEach(function (e, i) {
+      var b = document.createElement('button');
+      b.className = 'card';
+      b.type = 'button';
+      b.innerHTML = teddyHTML(e.t);
+      b.addEventListener('click', function () { sayChip(i); });
+      els.board.appendChild(b);
+    });
+  }
+
+  function markSaying(i) {
+    var chips = els.board.querySelectorAll('.card');
+    for (var c = 0; c < chips.length; c++) chips[c].classList.toggle('saying', c === i);
+  }
+
+  function sayChip(i) {
+    stopAll();
+    markSaying(i);
+    var e = boardList[i];
+    speak(describeSay(e.t, e.level), function () { markSaying(-1); });
+  }
+
+  function sayAll() {
+    var list = [];
+    boardList.forEach(function (e, i) {
+      list.push({ act: function () { markSaying(i); }, say: describeSay(e.t, e.level) });
+    });
+    list.push({ act: function () { markSaying(-1); } });
+    sequence(list);
+  }
+
+  function enterHalfTime() {
+    stopAll();
+    mode = 'board';
+    half = 2;
+    round = 0;
+    els.half.textContent = 'Half time';
+    els.boardTitle.textContent = '📣 Half time!';
+    els.boardText.textContent = found.length + ' teddy bears found · Next: make your own teddy bear.';
+    els.boardBtn.textContent = 'Second half ➜';
+    renderBoard(found.slice());
+    els.boardSayBtn.classList.toggle('hidden', !found.length);
+    show(['boardBox']);
+    speak(halfTimeSay(found.length));
+  }
+
+  function enterFullTime() {
+    stopAll();
+    mode = 'board';
+    half = 3;
+    els.half.textContent = 'Full time';
+    els.boardTitle.textContent = '🏆 Full time!';
+    els.boardText.textContent = goals + ' ⚽ · Now take a picture of your teddy bear and describe it!';
+    els.boardBtn.textContent = 'Play again ⚽';
+    renderBoard(made.map(function (t) { return { t: t, level: 3 }; }));
+    els.boardSayBtn.classList.remove('hidden');
+    show(['boardBox']);
+    celebrate(45);
+    speak(fullTimeSay(goals));
+  }
+
+  /* ================= Match ================= */
+  function startMatch() {
+    stopAll();
+    half = 1;
+    round = 0;
+    goals = 0;
+    found = [];
+    made = [];
+    lastColour = null;
+    enterIntro();
+  }
+
+  /* ================= Wiring ================= */
+  els.playBtn.addEventListener('click', function () {
+    audioReady();               /* iOS: the audio has to start inside this tap */
+    if (hasSpeech) {
+      pickVoice();
+      /* iOS: speech has to start inside this tap */
+      try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch (e) {}
+    }
+    preload(phraseList());
+    els.startOverlay.remove();
+    startMatch();
+  });
+
+  els.sayBtn.addEventListener('click', function () {
+    if (mode === 'intro') { stopAll(); playIntro(); }
+    else if (mode === 'find') { stopAll(); speak(findAskSay(puzzle.target, puzzle.level, false)); }
+    else if (mode === 'found') { stopAll(); speak(describeSay(puzzle.target, puzzle.level)); }
+    else if (mode === 'made') { stopAll(); speak(describeSay(mine, 3)); }
+  });
+  els.nextBtn.addEventListener('click', nextRound);
+
+  /* tapping the big bear asks the question again or describes it */
+  els.preview.addEventListener('click', function () {
+    if (mode === 'make') { stopAll(); speak(ASK[makeStep]); }
+    else if (mode === 'made') { stopAll(); speak(describeSay(mine, 3)); }
+  });
+
+  els.boardSayBtn.addEventListener('click', sayAll);
+  els.boardBtn.addEventListener('click', function () {
+    stopAll();
+    if (half === 2) enterMake();
+    else startMatch();
+  });
+
+  els.settingsBtn.addEventListener('click', function () {
+    els.settingsPanel.classList.toggle('hidden');
+  });
+  els.slowToggle.checked = slow;
+  els.slowToggle.addEventListener('change', function () {
+    slow = this.checked;
+    save();
+    els.settingsPanel.classList.add('hidden');
+  });
+  els.resetBtn.addEventListener('click', function () {
+    if (confirm('Reset all footballs?')) {
+      footballs = 0;
+      save();
+      renderScore(false);
+      els.settingsPanel.classList.add('hidden');
+    }
+  });
+
+  els.startBear.innerHTML = teddySVG({ c: 'brown', s: 'big', i: 'a red bow' });
+  renderScore(false);
+})();
+</script>
+</body>
+</html>
