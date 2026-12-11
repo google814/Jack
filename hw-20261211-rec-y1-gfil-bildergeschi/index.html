@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#14532d">
+<title>Schöne Bescherung 🎄</title>
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="icon" href="../icons/icon-192.png" sizes="192x192">
+<meta name="apple-mobile-web-app-title" content="Bescherung">
+<!--
+  Hausaufgabe 11.12.2026 (Seesaw, Rec/Y1 GFiL):
+  "Bildergeschichte Weihnachten bei Maus und Elefant — Schöne Bescherung — 1 2 3 4".
+
+  The worksheet's four pictures were not available, so the four scenes and
+  their sentences here are INVENTED (drawn from emoji). They are built so the
+  order can be seen in the pictures themselves — a bare tree is fetched, then
+  decorated, then presents lie under it, then they are unwrapped — so the
+  order 1-2-3-4 never contradicts common sense. The game drills what the
+  homework gives: the title, Maus and Elefant, and putting four pictures in
+  order with eins, zwei, drei, vier.
+
+  Halbzeit 1: the story wall (tap a picture, hear it), then "Welches Bild ist
+  das?" (hear a sentence, tap the picture). Halbzeit 2: put the four pictures
+  in order (three times), then "Welche Nummer hat das Bild?" (tap 1-4).
+
+  Not run in Node or a browser when it was written (the session could not);
+  layout and emoji-in-SVG rendering on the iPad are untested.
+-->
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Segoe UI", "Comic Sans MS", "Helvetica Neue", Arial, sans-serif;
+    background:
+      radial-gradient(circle at 12% 18%, rgba(255,255,255,.08) 0 2px, transparent 3px),
+      radial-gradient(circle at 72% 9%, rgba(255,255,255,.08) 0 2px, transparent 3px),
+      radial-gradient(circle at 44% 64%, rgba(255,255,255,.06) 0 2px, transparent 3px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.035) 0 6%, transparent 6% 12%),
+      linear-gradient(160deg, #14532d, #166534 55%, #14532d);
+    background-size: 140px 140px, 190px 190px, 110px 110px, auto, auto;
+    color: #f1f5f9;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  a:focus-visible, button:focus-visible { outline: 3px solid #fde047; outline-offset: 2px; }
+
+  /* ---------- header ---------- */
+  header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 14px;
+    background: rgba(0,0,0,.26);
+    flex: 0 0 auto;
+  }
+  header .home {
+    text-decoration: none; color: #f1f5f9;
+    font-size: 1.5rem; line-height: 1;
+    min-width: 44px; min-height: 44px;
+    display: grid; place-items: center;
+    border-radius: 12px;
+    background: rgba(255,255,255,.13);
+  }
+  header h1 { font-size: clamp(1rem, 2.8vw, 1.5rem); white-space: nowrap; }
+  @media (max-width: 560px) { header h1 { display: none; } }
+  #score {
+    flex: 1;
+    display: flex; align-items: center; flex-wrap: nowrap;
+    gap: 1px;
+    font-size: 1.25rem;
+    justify-content: flex-end;
+    overflow: hidden;
+    max-height: 2.2rem;
+  }
+  #score .ball.new { display: inline-block; animation: bounceIn .8s ease; }
+  #score .count { font-weight: 800; font-size: 1.2rem; margin-left: 6px; }
+  @media (max-width: 560px) { #score { font-size: 1rem; } }
+  #settingsBtn {
+    background: none; border: none; color: #f1f5f9;
+    font-size: 1.2rem; opacity: .5; cursor: pointer;
+    min-width: 44px; min-height: 44px;
+  }
+
+  #progress { flex: 0 0 auto; height: 6px; background: rgba(255,255,255,.12); }
+  #progressBar { height: 100%; width: 0; background: #fde047; transition: width .4s ease; }
+
+  /* ---------- stage ---------- */
+  main {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex; flex-direction: column; align-items: center;
+    gap: clamp(8px, 1.8vh, 18px);
+    padding: clamp(8px, 1.6vh, 18px) 10px calc(clamp(8px, 1.6vh, 18px) + env(safe-area-inset-bottom));
+    text-align: center;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  main::before, main::after { content: ""; flex: 1 1 0; }
+  main > * { flex: 0 0 auto; }
+  .hidden { display: none !important; }
+
+  #tag { font-size: clamp(.8rem, 2.2vmin, 1rem); font-weight: 700; opacity: .75; letter-spacing: .03em; }
+  #lead {
+    font-size: clamp(1.15rem, 3.6vmin, 2rem);
+    font-weight: 800;
+    max-width: 30ch;
+    text-shadow: 0 3px 10px rgba(0,0,0,.3);
+  }
+
+  /* ---------- a picture of the story ---------- */
+  .scene { display: block; width: 100%; height: auto; border-radius: 14px; }
+  .pic {
+    position: relative;
+    padding: 6px;
+    background: #fff;
+    border: none;
+    border-radius: 20px;
+    box-shadow: 0 7px 0 rgba(0,0,0,.28);
+    font-family: inherit;
+    color: #1f1f1f;
+  }
+  button.pic { cursor: pointer; }
+  button.pic:active { transform: translateY(4px); box-shadow: 0 3px 0 rgba(0,0,0,.28); }
+  .badge {
+    position: absolute; top: -10px; left: -10px;
+    width: clamp(38px, 7vmin, 60px); height: clamp(38px, 7vmin, 60px);
+    border-radius: 50%;
+    background: #dc2626; color: #fff;
+    border: 3px solid #fff;
+    display: grid; place-items: center;
+    font-size: clamp(1.3rem, 4.4vmin, 2.2rem); font-weight: 900;
+    box-shadow: 0 3px 8px rgba(0,0,0,.35);
+  }
+  .pic.glow { box-shadow: 0 0 0 6px #fde047, 0 7px 0 rgba(0,0,0,.28); animation: pop .5s ease; }
+  .pic.hint { animation: hintPulse 1s ease-in-out infinite; }
+  .pic.shake { animation: shake .35s ease; }
+  .pic.dud { opacity: .3; filter: grayscale(1); }
+  .pic.gone { display: none; }
+  .pic.placed { visibility: hidden; }
+  .locked .pic, .locked .numtile { pointer-events: none; }
+
+  /* four pictures, 2 by 2 on a phone, wider screens may fit them in a row */
+  .grid {
+    display: flex; flex-wrap: wrap; justify-content: center;
+    gap: clamp(12px, 2.6vmin, 22px);
+    width: 100%; max-width: 1000px;
+  }
+  #wall, #choices.pics { max-width: min(1000px, calc(2 * min(44vw, 52vh, 340px) + 60px)); }
+  #wall .pic, #choices .pic { width: min(44vw, 52vh * 0.8, 340px); }
+  @media (orientation: landscape) {
+    #wall .pic, #choices .pic { width: min(40vw, 30vh * 1.33, 340px); }
+    #wall, #choices.pics { max-width: min(1000px, calc(2 * min(40vw, 30vh * 1.33, 340px) + 60px)); }
+  }
+  /* a phone on its side: all four in one row */
+  @media (orientation: landscape) and (max-height: 520px) {
+    #wall .pic, #choices .pic { width: min(21vw, 52vh * 1.33, 240px); }
+    #wall, #choices.pics { max-width: 1000px; }
+  }
+
+  /* the big single picture of a "Welche Nummer?" round */
+  #focus { width: min(86vw, 46vh * 1.33, 520px); }
+  @media (orientation: landscape) and (max-height: 520px) { #focus { width: min(60vw, 34vh * 1.33); } }
+
+  /* number tiles 1-4 */
+  #choices.nums { gap: clamp(10px, 2.4vmin, 20px); }
+  .numtile {
+    font-family: inherit;
+    width: clamp(70px, 18vmin, 130px); height: clamp(70px, 18vmin, 130px);
+    font-size: clamp(2.4rem, 9vmin, 4.6rem); font-weight: 900;
+    background: #fff; color: #b91c1c;
+    border: none; border-radius: 22px; cursor: pointer;
+    box-shadow: 0 7px 0 rgba(0,0,0,.28);
+  }
+  .numtile:active { transform: translateY(4px); box-shadow: 0 3px 0 rgba(0,0,0,.28); }
+  .numtile.shake { animation: shake .35s ease; }
+  .numtile.dud { opacity: .3; filter: grayscale(1); }
+  .numtile.gone { display: none; }
+
+  /* ---------- order: four numbered slots, the pictures below ---------- */
+  #slots { display: flex; justify-content: center; gap: clamp(6px, 1.6vmin, 14px); width: 100%; }
+  .slot {
+    position: relative;
+    width: min(22vw, 19vh * 1.33, 190px);
+    aspect-ratio: 4 / 3;
+    border: 3px dashed rgba(255,255,255,.55);
+    border-radius: 16px;
+    display: grid; place-items: center;
+    font-size: clamp(1.8rem, 6vmin, 3.4rem); font-weight: 900;
+    color: rgba(255,255,255,.7);
+  }
+  .slot.full { border: 3px solid #fde047; background: #fff; padding: 3px; }
+  .slot .scene { border-radius: 10px; }
+  .slot .badge { top: -12px; left: -12px; width: 34px; height: 34px; font-size: 1.2rem; }
+  .slot.glow { box-shadow: 0 0 0 5px #fde047; animation: pop .5s ease; }
+  #tray .pic { width: min(42vw, 24vh * 1.33, 230px); }
+  @media (orientation: portrait) { #tray { max-width: calc(2 * min(42vw, 24vh * 1.33, 230px) + 30px); } }
+  @media (orientation: landscape) { #tray .pic { width: min(22vw, 30vh * 1.33, 210px); } }
+  @media (orientation: landscape) and (max-height: 520px) { #tray .pic { width: min(21vw, 26vh * 1.33, 210px); } }
+
+  #win { cursor: pointer; animation: pop .5s ease; }
+  #win .pic { width: min(86vw, 50vh * 1.33, 560px); }
+
+  #lockBar { width: min(420px, 80%); height: 10px; border-radius: 999px; background: rgba(255,255,255,.18); overflow: hidden; }
+  #lockFill { height: 100%; width: 0; background: #fde047; }
+
+  /* ---------- buttons ---------- */
+  .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .btn {
+    font-family: inherit; font-weight: 800; color: #0f172a;
+    border: none; border-radius: 999px; cursor: pointer;
+    min-height: 44px;
+    padding: clamp(9px, 1.6vh, 14px) clamp(18px, 4vw, 30px);
+    font-size: clamp(1rem, 2.8vmin, 1.4rem);
+    background: #fde047;
+    box-shadow: 0 6px 0 rgba(0,0,0,.3);
+  }
+  .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.3); }
+  .btn.ghost { background: rgba(255,255,255,.14); color: #f1f5f9; box-shadow: none; }
+
+  /* ---------- overlays ---------- */
+  #startOverlay, #endOverlay {
+    position: fixed; inset: 0; z-index: 70;
+    background: linear-gradient(160deg, #14532d, #166534 55%, #14532d);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: clamp(16px, 4vh, 32px); text-align: center; padding: 24px;
+  }
+  #startOverlay h2, #endOverlay h2 { font-size: clamp(1.5rem, 5.5vmin, 2.8rem); }
+  #startOverlay p, #endOverlay p { max-width: 30ch; opacity: .9; font-size: clamp(.95rem, 2.4vmin, 1.2rem); }
+  .startPics { font-size: clamp(2.6rem, 10vmin, 5rem); line-height: 1; }
+  #endScore { font-size: clamp(1.4rem, 5vmin, 2.4rem); font-weight: 900; opacity: 1; }
+  #playBtn {
+    width: clamp(120px, 26vmin, 190px);
+    height: clamp(120px, 26vmin, 190px);
+    border-radius: 50%;
+    font-size: clamp(3rem, 10vmin, 5rem);
+    padding: 0;
+    animation: pulseWord 1.6s ease-in-out infinite;
+  }
+
+  /* ---------- settings ---------- */
+  #settingsPanel {
+    position: fixed; top: 56px; right: 12px; z-index: 60;
+    background: #fff; color: #0f172a;
+    border-radius: 16px; padding: 16px;
+    box-shadow: 0 12px 32px rgba(0,0,0,.4);
+    display: flex; flex-direction: column; gap: 10px; font-size: .95rem;
+    max-width: calc(100vw - 24px);
+  }
+  #settingsPanel .lbl { font-weight: 700; }
+  #settingsPanel button {
+    font-family: inherit; font-size: .95rem; min-height: 44px; padding: 8px 14px;
+    border-radius: 10px; border: 1px solid #cbd5e1; background: #f1f5f9; cursor: pointer;
+    text-align: left;
+  }
+
+  /* ---------- toast + confetti ---------- */
+  #feedback {
+    position: fixed; left: 50%; bottom: 9vh; transform: translateX(-50%);
+    background: rgba(15,23,42,.92); color: #f1f5f9;
+    font-size: clamp(1rem, 2.8vmin, 1.4rem); font-weight: 700;
+    padding: .55em 1.15em; border-radius: 999px;
+    z-index: 50; pointer-events: none; white-space: nowrap;
+    animation: pop .3s ease;
+  }
+  .confetti { position: fixed; top: -6vh; font-size: 1.8rem; animation: fall linear forwards; pointer-events: none; z-index: 80; }
+
+  /* ---------- keyframes ---------- */
+  @keyframes pop { 0% { transform: scale(.5); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+  @keyframes shake { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+  @keyframes pulseWord { 50% { transform: scale(1.1); } }
+  @keyframes hintPulse { 50% { transform: scale(1.06); box-shadow: 0 0 0 7px #fde047, 0 7px 0 rgba(0,0,0,.28); } }
+  @keyframes bounceIn {
+    0% { transform: translateY(-40px) scale(.3); opacity: 0; }
+    55% { transform: translateY(6px) scale(1.15); opacity: 1; }
+    75% { transform: translateY(-4px) scale(.95); }
+    100% { transform: translateY(0) scale(1); }
+  }
+  @keyframes fall { to { transform: translateY(115vh) rotate(400deg); } }
+
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="home" href="../" title="Alle Spiele">🏠</a>
+  <h1>Schöne Bescherung 🎄</h1>
+  <div id="score"></div>
+  <button id="settingsBtn" title="Einstellungen">⚙</button>
+</header>
+<div id="progress"><div id="progressBar"></div></div>
+
+<main>
+  <div id="tag"></div>
+  <div id="lead"></div>
+
+  <!-- Halbzeit 1: the story wall -->
+  <div id="wall" class="grid hidden"></div>
+  <div id="wallRow" class="row hidden">
+    <button id="readAllBtn" class="btn ghost" type="button">🔊 Alles vorlesen</button>
+    <button id="wallNextBtn" class="btn" type="button">Weiter ➜</button>
+  </div>
+
+  <!-- the quizzes -->
+  <div id="hearRow" class="row hidden">
+    <button id="hearBtn" class="btn ghost" type="button">🔊 Nochmal hören</button>
+  </div>
+  <div id="focus" class="pic hidden"></div>
+  <div id="choices" class="grid hidden"></div>
+  <div id="lockBar" class="hidden"><div id="lockFill"></div></div>
+  <div id="win" class="hidden"></div>
+
+  <!-- Halbzeit 2: put the pictures in order -->
+  <div id="slots" class="hidden"></div>
+  <div id="tray" class="grid hidden"></div>
+  <div id="doneRow" class="row hidden">
+    <button id="againBtn" class="btn ghost" type="button">🔊 Nochmal</button>
+    <button id="nextBtn" class="btn" type="button">Weiter ➜</button>
+  </div>
+</main>
+
+<div id="startOverlay">
+  <div class="startPics">🐭🎄🐘</div>
+  <h2>Schöne Bescherung</h2>
+  <p>Weihnachten bei Maus und Elefant. Tipp auf ▶.</p>
+  <button id="playBtn" class="btn" type="button">▶</button>
+</div>
+
+<div id="endOverlay" class="hidden">
+  <h2>🏁 Abpfiff!</h2>
+  <p id="endScore"></p>
+  <button id="playAgainBtn" class="btn" type="button">▶ Nochmal</button>
+</div>
+
+<div id="settingsPanel" class="hidden">
+  <span class="lbl">Springe zu</span>
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <button id="half1Btn" type="button">Halbzeit 1 · Bilder</button>
+    <button id="half2Btn" type="button">Halbzeit 2 · Reihenfolge</button>
+  </div>
+  <button id="resetBtn" type="button">Neu anfangen</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ==== TEXT-CORE ====
+     Everything the game can say lives in here and nowhere else. It touches no
+     DOM, so the phrase list for the voice clips can be generated straight out
+     of this block and can never drift. */
+
+  /* the four pictures of "Schöne Bescherung", in order (scenes invented, see top) */
+  var STORY = [
+    'Maus und Elefant holen einen Tannenbaum.',
+    'Maus und Elefant schmücken den Baum.',
+    'Unter dem Baum liegen Geschenke.',
+    'Schöne Bescherung! Maus und Elefant freuen sich.'
+  ];
+  var NUM_WORDS = ['Eins', 'Zwei', 'Drei', 'Vier'];
+
+  var LINES = {
+    intro: "Weihnachten bei Maus und Elefant. Schöne Bescherung! Los geht's!",
+    wall: 'Tipp auf ein Bild.',
+    picQ: 'Hör gut zu. Welches Bild ist das?',
+    half: 'Halbzeit!',
+    order: 'Tipp die Bilder der Reihe nach.',
+    first: 'Was kommt zuerst?',
+    next: 'Was kommt danach?',
+    numQ: 'Welche Nummer hat das Bild?',
+    fire: 'Super-Serie!',
+    end: 'Abpfiff! Toll gemacht, Jack!'
+  };
+
+  /* a teacher does not say the same thing every time */
+  var PRAISE = ['Tor!', 'Super!', 'Klasse!', 'Prima!', 'Genau!', 'Spitze!'];
+  var RETRY = ['Schau noch mal.', 'Fast.', 'Hör noch mal hin.'];
+
+  /* the sentence of picture i (0-3) */
+  function storyLine(i) { return STORY[i]; }
+  /* the number of picture i, said alone: "Eins." */
+  function numWord(i) { return NUM_WORDS[i] + '.'; }
+  /* the picture by its number: "Bild eins." */
+  function picLine(i) { return 'Bild ' + NUM_WORDS[i].toLowerCase() + '.'; }
+  /* what the order game asks when `placed` pictures are already in their slots */
+  function orderAsk(placed) { return placed === 0 ? LINES.first : LINES.next; }
+
+  /* A line is spoken segment by segment, split after . ! ? and a space, and
+     every segment is its own clip. Written out by hand because a lookbehind
+     regex would not parse on older phones. */
+  function segments(text) {
+    var t = String(text == null ? '' : text).replace(/\s+/g, ' ').trim(), out = [], buf = '', i = 0;
+    while (i < t.length) {
+      var ch = t.charAt(i);
+      buf += ch;
+      i++;
+      if ((ch === '.' || ch === '!' || ch === '?') && /\s/.test(t.charAt(i))) {
+        while (i < t.length && /\s/.test(t.charAt(i))) i++;
+        if (buf.trim()) out.push(buf.trim());
+        buf = '';
+      }
+    }
+    if (buf.trim()) out.push(buf.trim());
+    return out;
+  }
+
+  /* every line the game can play, one segment per entry */
+  function phraseList() {
+    var out = [], seen = {}, i, k;
+    function add(s) { if (s && !seen[s]) { seen[s] = 1; out.push(s); } }
+    function addAll(text) { var parts = segments(text); for (var j = 0; j < parts.length; j++) add(parts[j]); }
+    for (k in LINES) if (Object.prototype.hasOwnProperty.call(LINES, k)) addAll(LINES[k]);
+    for (i = 0; i < PRAISE.length; i++) addAll(PRAISE[i]);
+    for (i = 0; i < RETRY.length; i++) addAll(RETRY[i]);
+    for (i = 0; i < STORY.length; i++) {
+      addAll(storyLine(i));
+      addAll(numWord(i));
+      addAll(picLine(i));
+      addAll(orderAsk(i));
+    }
+    return out;
+  }
+  /* ==== END TEXT-CORE ==== */
+
+  if (typeof window === 'undefined') return;
+  window.__phrases = phraseList;
+
+  var CONFETTI = ['⚽', '⭐', '🎄', '🎁', '❄️', '🐭', '🐘'];
+  var PIC_ROUNDS = 8;                 /* "Welches Bild ist das?": each picture twice */
+  var ORDER_ROUNDS = 3;               /* put the four in order, three times */
+  var LOCK_MS = [3000, 5000, 8000];   /* pause after the 1st, 2nd, 3rd+ wrong tap */
+  var ORDER_LOCK_MS = 1500;
+
+  /* Every step in one line: 0 the story wall, 1-8 picture quiz, 9-11 the
+     order game, 12-15 number quiz. A saved position is one of these. */
+  var STEP_ORD = 1 + PIC_ROUNDS, STEP_NUM = STEP_ORD + ORDER_ROUNDS, TOTAL = STEP_NUM + STORY.length;
+
+  /* ================= The four pictures (drawn, nothing spoken here) =================
+     Each scene is an SVG 400x300; emoji items are [char, x, y, size]. */
+  var SCENES = [
+    { /* 1: outside in the snow, fetching a bare fir tree */
+      bg: '<rect width="400" height="300" fill="#bfe3ff"/><rect y="205" width="400" height="95" fill="#f8fafc"/>' +
+          '<circle cx="335" cy="55" r="26" fill="#fff7b3"/>',
+      items: [['🌲', 205, 140, 150], ['🐘', 80, 200, 110], ['🐭', 330, 230, 60],
+              ['❄️', 40, 40, 30], ['❄️', 130, 70, 22], ['❄️', 270, 35, 24]]
+    },
+    { /* 2: inside, decorating the tree */
+      bg: '<rect width="400" height="300" fill="#fde7c8"/><rect y="230" width="400" height="70" fill="#b45309"/>' +
+          '<rect x="300" y="30" width="70" height="80" rx="6" fill="#1e3a8a"/><rect x="333" y="30" width="4" height="80" fill="#fde7c8"/>',
+      items: [['🎄', 200, 145, 170], ['🐘', 75, 200, 110], ['🐭', 300, 170, 55],
+              ['⭐', 300, 120, 40], ['✨', 255, 70, 30]]
+    },
+    { /* 3: night, presents under the tree, nobody there */
+      bg: '<rect width="400" height="300" fill="#1e293b"/><rect y="230" width="400" height="70" fill="#7c2d12"/>' +
+          '<rect x="40" y="30" width="80" height="80" rx="6" fill="#0f172a"/>',
+      items: [['🌙', 80, 70, 46], ['🎄', 230, 140, 170], ['🎁', 150, 250, 60],
+              ['🎁', 300, 255, 54], ['🎁', 235, 262, 44], ['✨', 340, 60, 28]]
+    },
+    { /* 4: the presents are open, everyone is happy */
+      bg: '<rect width="400" height="300" fill="#fde7c8"/><rect y="230" width="400" height="70" fill="#b45309"/>',
+      items: [['🎄', 200, 120, 150], ['🐘', 75, 200, 110], ['🥜', 150, 245, 40],
+              ['🐭', 320, 220, 58], ['🧀', 370, 250, 40], ['🎉', 270, 60, 44], ['🎉', 120, 55, 40],
+              ['📦', 230, 262, 40]]
+    }
+  ];
+
+  function sceneSVG(i) {
+    var s = SCENES[i], h = '<svg class="scene" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + s.bg;
+    for (var k = 0; k < s.items.length; k++) {
+      var it = s.items[k];
+      h += '<text x="' + it[1] + '" y="' + it[2] + '" font-size="' + it[3] + '" text-anchor="middle" dominant-baseline="central">' + it[0] + '</text>';
+    }
+    return h + '</svg>';
+  }
+
+  /* ================= State ================= */
+  var KEY = 'jackHw_hw20261211recy1gfilbildergeschi';
+  function load(key) {
+    try { return parseInt(localStorage.getItem(key) || '0', 10) || 0; } catch (e) { return 0; }
+  }
+  var footballs = load(KEY);
+  var pos = load(KEY + '_pos');
+  if (!(pos >= 0) || pos >= TOTAL) pos = 0;
+  var streak = 0;
+  var cheer = '';
+  var epoch = 0;
+  var quiz = null;            /* a picture or number round */
+  var ord = null;             /* an order round */
+  var picList = [];
+  var numOrder = [];
+  var stars = 0;
+  var prefix = [];
+  var timers = { lock: null, tick: null, next: null };
+  var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  var $ = function (id) { return document.getElementById(id); };
+  var els = {
+    score: $('score'), progressBar: $('progressBar'), tag: $('tag'), lead: $('lead'),
+    wall: $('wall'), wallRow: $('wallRow'), readAllBtn: $('readAllBtn'), wallNextBtn: $('wallNextBtn'),
+    hearRow: $('hearRow'), hearBtn: $('hearBtn'), focus: $('focus'), choices: $('choices'),
+    lockBar: $('lockBar'), lockFill: $('lockFill'), win: $('win'),
+    slots: $('slots'), tray: $('tray'),
+    doneRow: $('doneRow'), againBtn: $('againBtn'), nextBtn: $('nextBtn'),
+    startOverlay: $('startOverlay'), playBtn: $('playBtn'),
+    endOverlay: $('endOverlay'), endScore: $('endScore'), playAgainBtn: $('playAgainBtn'),
+    settingsBtn: $('settingsBtn'), settingsPanel: $('settingsPanel'),
+    half1Btn: $('half1Btn'), half2Btn: $('half2Btn'), resetBtn: $('resetBtn')
+  };
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, String(footballs));
+      localStorage.setItem(KEY + '_pos', String(pos));
+    } catch (e) { /* private mode: the game still plays */ }
+  }
+
+  /* ================= Voice =================
+     The browser's own voice sounds like a computer, so every line this game
+     says is pre-rendered with a neural de-DE voice (tools/build-audio.py) and
+     played back through Web Audio. speechSynthesis is only the fallback for a
+     line that has no clip. */
+  var hasSpeech = 'speechSynthesis' in window;
+  var hasAudio = !!(window.AudioContext || window.webkitAudioContext);
+  var hasTTS = hasSpeech || hasAudio;
+  var voice = null;
+
+  var CLIP_DIR = '../audio/hw-20261211-rec-y1-gfil-bildergeschi/';
+  var clips = null;          /* exact line -> mp3 file */
+  var clipsLoose = null;     /* the same without a final . ! ? */
+  var buffers = {};          /* file -> decoded AudioBuffer */
+  var spans = {};            /* file -> { start, dur }: the speech inside the clip */
+  var loading = {};          /* file -> in-flight promise */
+  var actx = null;
+  var sources = [];          /* clips still playing */
+  var speakToken = 0;        /* cancels a line that has been talked over */
+  window.__clipPlays = 0;    /* handy when checking the page is really using clips */
+  window.__clipMisses = [];  /* segments that had to fall back to speechSynthesis */
+
+  function norm(t) { return String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); }
+  function bare(t) { return norm(t).replace(/[.!?]+$/, ''); }
+
+  var clipsReady = (function () {
+    var load = (typeof fetch === 'function')
+      ? fetch(CLIP_DIR + 'manifest.json')
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (m) {
+            if (!m || !m.clips) return;
+            clips = m.clips;
+            clipsLoose = {};
+            for (var k in clips) {
+              var b = bare(k);
+              if (!(b in clipsLoose)) clipsLoose[b] = clips[k];
+            }
+          })
+          .catch(function () { /* no clips: Web Speech carries the game */ })
+      : Promise.resolve();
+    /* never let a stuck download keep the game silent */
+    return Promise.race([load, new Promise(function (res) { setTimeout(res, 3000); })]);
+  })();
+
+  function clipFor(text) {
+    var t = norm(text);
+    if (!t || !clips) return null;
+    return clips[t] || (clipsLoose ? clipsLoose[bare(t)] : null) || null;
+  }
+
+  /* iOS only starts audio inside a real tap: the context is made on the first
+     pointer down (the ▶ button) and resumed on every tap after that. */
+  function audioReady() {
+    if (!hasAudio) return null;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!actx) {
+      try { actx = new AC(); } catch (e) { hasAudio = false; return null; }
+    }
+    if (actx.state === 'suspended' && actx.resume) { try { actx.resume(); } catch (e) {} }
+    return actx;
+  }
+  document.addEventListener('pointerdown', audioReady, true);
+  document.addEventListener('touchstart', audioReady, true);
+
+  /* Every clip comes with a little silence in front and a longer tail behind.
+     Played back to back that is a robot pause, so only the speech is played
+     and the gap between two clips is a breath (GAP_MS). */
+  var GAP_MS = 170;
+  function speechSpan(buf) {
+    var d = buf.getChannelData(0), n = d.length, rate = buf.sampleRate;
+    var floor = 0.006;                         /* about -45 dB */
+    var a = 0, b = n - 1;
+    while (a < n && Math.abs(d[a]) < floor) a++;
+    while (b > a && Math.abs(d[b]) < floor) b--;
+    if (a >= b) return { start: 0, dur: buf.duration };
+    a = Math.max(0, a - Math.floor(rate * 0.04));        /* keep a soft first "m" or "l" */
+    b = Math.min(n - 1, b + Math.floor(rate * 0.08));    /* and the fade of the last sound */
+    return { start: a / rate, dur: (b - a + 1) / rate };
+  }
+
+  function loadClip(file) {
+    if (buffers[file]) return Promise.resolve(buffers[file]);
+    if (loading[file]) return loading[file];
+    if (!actx) {
+      if (typeof fetch === 'function') fetch(CLIP_DIR + file).catch(function () {});
+      return Promise.reject(new Error('no audio yet'));
+    }
+    var ac = audioReady();
+    if (!ac) return Promise.reject(new Error('no audio yet'));
+    loading[file] = fetch(CLIP_DIR + file)
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.arrayBuffer(); })
+      .then(function (ab) {
+        return new Promise(function (res, rej) {
+          var p = ac.decodeAudioData(ab, res, rej);
+          if (p && p.then) p.then(res, rej);
+        });
+      })
+      .then(function (buf) { buffers[file] = buf; spans[file] = speechSpan(buf); delete loading[file]; return buf; },
+            function (e) { delete loading[file]; throw e; });
+    return loading[file];
+  }
+
+  /* warm the clips so a tap answers at once */
+  function preload(list) {
+    if (!list || !list.length) return;
+    clipsReady.then(function () {
+      for (var i = 0; i < list.length; i++) {
+        var parts = segments(list[i]);
+        for (var j = 0; j < parts.length; j++) {
+          var f = clipFor(parts[j]);
+          if (f && !buffers[f]) loadClip(f).catch(function () {});
+        }
+      }
+    });
+  }
+
+  function stopSpeaking() {
+    speakToken++;
+    for (var i = 0; i < sources.length; i++) {
+      try { sources[i].onended = null; sources[i].stop(0); } catch (e) {}
+    }
+    sources = [];
+    if (hasSpeech) { try { speechSynthesis.cancel(); } catch (e) {} }
+  }
+
+  function pickVoice() {
+    if (!hasSpeech) return;
+    var vs = speechSynthesis.getVoices();
+    var de = vs.filter(function (v) { return /^de([-_]|$)/i.test(v.lang); });
+    var find = function (list, re) {
+      for (var i = 0; i < list.length; i++) if (re.test(list[i].name)) return list[i];
+      return null;
+    };
+    voice = find(de, /(Enhanced|Premium|Natural)/i) ||
+            find(de, /(Katja|Anna|Petra|Marlene|Hedda|Google Deutsch)/i) || de[0] || null;
+  }
+
+  /* the fallback: only used for a line that has no clip */
+  function say(text, my, done) {
+    window.__clipMisses.push(text);
+    if (!hasSpeech) { if (done) done(); return; }
+    try {
+      var u = new SpeechSynthesisUtterance(text);
+      if (voice) u.voice = voice;
+      u.lang = voice ? voice.lang : 'de-DE';
+      u.rate = 0.9;
+      u.onend = function () { if (my === speakToken && done) done(); };
+      u.onerror = u.onend;
+      /* iOS Safari drops an utterance queued in the same tick as cancel() */
+      setTimeout(function () { if (my === speakToken) speechSynthesis.speak(u); }, 40);
+    } catch (e) { if (done) done(); }
+  }
+
+  /* Plays a list of clip texts one after another, a breath between them.
+     `done` fires after the last one, unless something talked over it. */
+  function speakParts(parts, done) {
+    if (!hasTTS) { if (done) done(); return; }
+    stopSpeaking();
+    var my = speakToken;
+    parts = (parts || []).filter(Boolean);
+    if (!parts.length) { if (done) done(); return; }
+    clipsReady.then(function () {
+      if (my !== speakToken) return;
+      (function step(i) {
+        if (my !== speakToken) return;
+        if (i >= parts.length) { if (done) done(); return; }
+        var onward = function () { step(i + 1); };
+        var file = clipFor(parts[i]);
+        var ac = file ? audioReady() : null;
+        if (file && ac) {
+          loadClip(file).then(function (buf) {
+            if (my !== speakToken) return;
+            var src = ac.createBufferSource();
+            src.buffer = buf;
+            src.connect(ac.destination);
+            src.onended = function () {
+              var k = sources.indexOf(src);
+              if (k >= 0) sources.splice(k, 1);
+              if (my === speakToken) setTimeout(function () { if (my === speakToken) onward(); }, GAP_MS);
+            };
+            sources.push(src);
+            window.__clipPlays++;
+            var span = spans[file] || { start: 0, dur: buf.duration };
+            src.start(0, span.start, span.dur);
+          }, function () { say(parts[i], my, onward); });
+        } else {
+          say(parts[i], my, onward);
+        }
+      })(0);
+    });
+  }
+
+  /* lines and clip lists mixed: every line is cut into its segments */
+  function speak(list, done) {
+    var out = [];
+    (Array.isArray(list) ? list : [list]).forEach(function (t) { out = out.concat(segments(t)); });
+    speakParts(out, done);
+  }
+
+  window.__speak = function (text, done) { speak(text, done); };
+  window.__speakParts = speakParts;
+
+  if (hasSpeech) {
+    pickVoice();
+    speechSynthesis.addEventListener('voiceschanged', pickVoice);
+  }
+
+  /* ================= Small helpers ================= */
+  function showFeedback(text) {
+    var old = $('feedback');
+    if (old) old.remove();
+    var el = document.createElement('div');
+    el.id = 'feedback';
+    el.textContent = text;
+    document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 1600);
+  }
+
+  function celebrate(count) {
+    if (reduced) return;
+    for (var i = 0; i < count; i++) {
+      var c = document.createElement('span');
+      c.className = 'confetti';
+      c.textContent = CONFETTI[Math.floor(Math.random() * CONFETTI.length)];
+      c.style.left = (Math.random() * 100) + 'vw';
+      c.style.animationDuration = (1.6 + Math.random() * 1.6) + 's';
+      c.style.animationDelay = (Math.random() * 0.3) + 's';
+      document.body.appendChild(c);
+      setTimeout(function (n) { n.remove(); }.bind(null, c), 4200);
+    }
+  }
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function renderScore(justScored) {
+    var html = '';
+    if (footballs <= 12) {
+      for (var i = 0; i < footballs; i++) {
+        html += '<span class="ball' + (justScored && i === footballs - 1 ? ' new' : '') + '">⚽</span>';
+      }
+    } else {
+      html = '<span class="ball' + (justScored ? ' new' : '') + '">⚽</span><span class="count">× ' + footballs + '</span>';
+    }
+    els.score.innerHTML = html;
+  }
+
+  function renderProgress() {
+    els.progressBar.style.width = (100 * pos / TOTAL) + '%';
+  }
+
+  var ALL_STATE_ELS = ['wall', 'wallRow', 'hearRow', 'focus', 'choices', 'lockBar', 'win', 'slots', 'tray', 'doneRow'];
+  var STATE_ELS = {
+    wall:      ['wall', 'wallRow'],
+    ask:       ['hearRow', 'choices'],
+    locked:    ['hearRow', 'choices', 'lockBar'],
+    win:       ['win'],
+    order:     ['hearRow', 'slots', 'tray'],
+    orderdone: ['slots', 'doneRow']
+  };
+  function show(state) {
+    ALL_STATE_ELS.forEach(function (id) { els[id].classList.add('hidden'); });
+    (STATE_ELS[state] || []).forEach(function (id) { els[id].classList.remove('hidden'); });
+    if ((state === 'ask' || state === 'locked') && quiz && quiz.kind === 'n') els.focus.classList.remove('hidden');
+    window.__game.state = state;
+  }
+
+  /* a picture card; `num` puts the red number badge on it */
+  function picEl(i, tag, num) {
+    var el = document.createElement(tag || 'div');
+    if (tag === 'button') { el.type = 'button'; el.setAttribute('aria-label', 'Bild'); }
+    el.className = 'pic';
+    el.setAttribute('data-pic', String(i));
+    el.innerHTML = sceneSVG(i) + (num ? '<span class="badge">' + (i + 1) + '</span>' : '');
+    return el;
+  }
+
+  function flash(el, cls, ms) {
+    if (!el) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+    setTimeout(function () { el.classList.remove(cls); }, ms || 1200);
+  }
+
+  /* ================= Timers ================= */
+  function clearTimers() {
+    clearTimeout(timers.lock);
+    clearInterval(timers.tick);
+    clearTimeout(timers.next);
+    timers.lock = timers.tick = timers.next = null;
+  }
+
+  /* run `fn` once, when the line has been spoken or after a safety wait */
+  function afterSpeech(ep, fn) {
+    var fired = false;
+    function go() { if (fired || ep !== epoch) return; fired = true; fn(); }
+    timers.next = setTimeout(go, 9000);
+    return function () { setTimeout(go, 900); };
+  }
+
+  /* ================= Steps ================= */
+  function kindOf(p) {
+    if (p === 0) return 'wall';
+    if (p < STEP_ORD) return 'pq';
+    if (p < STEP_NUM) return 'ord';
+    return 'nq';
+  }
+  function half(p) { return p < STEP_ORD ? 1 : 2; }
+
+  function publish(extra) {
+    var g = window.__game;
+    g.step = pos;
+    g.kind = kindOf(pos);
+    g.half = half(pos);
+    g.target = quiz ? quiz.target : (ord ? 'p' + ord.next : null);
+    g.wrong = quiz ? quiz.wrong : (ord ? ord.wrong : 0);
+    g.stars = stars;
+    g.options = quiz ? quiz.keys.slice() : [];
+    if (extra) for (var k in extra) g[k] = extra[k];
+  }
+
+  function newRun() {
+    var i, list, tries = 0, base = [0, 1, 2, 3];
+    /* each picture twice, never the same one twice in a row */
+    do {
+      list = shuffle(base.concat(base));
+      for (i = 1; i < list.length; i++) if (list[i] === list[i - 1]) break;
+      tries++;
+    } while (i < list.length && tries < 200);
+    picList = list.slice(0, PIC_ROUNDS);
+    numOrder = shuffle(base);
+    stars = 0;
+  }
+
+  function setTag(text) { els.tag.textContent = text; }
+
+  function enterStep(p, opts) {
+    opts = opts || {};
+    epoch++;
+    clearTimers();
+    stopSpeaking();
+    quiz = null;
+    ord = null;
+    els.endOverlay.classList.add('hidden');
+    els.settingsPanel.classList.add('hidden');
+    els.choices.classList.remove('locked');
+    els.tray.classList.remove('locked');
+    var toast = $('feedback');
+    if (toast) toast.remove();
+    pos = p;
+    save();
+    renderProgress();
+    var lead = prefix;
+    prefix = [];
+    var kind = kindOf(p);
+    if (kind === 'wall') enterWall(lead);
+    else if (kind === 'pq') enterPicQuiz(p - 1, lead);
+    else if (kind === 'ord') enterOrder(p - STEP_ORD, lead, opts.halftime);
+    else enterNumQuiz(p - STEP_NUM, lead);
+  }
+
+  function nextStep() {
+    if (pos >= TOTAL - 1) { finish(); return; }
+    enterStep(pos + 1, { halftime: pos + 1 === STEP_ORD });
+  }
+
+  /* ---- Halbzeit 1: the story wall ---- */
+  function enterWall(lead) {
+    els.wall.innerHTML = '';
+    STORY.forEach(function (s, i) {
+      var c = picEl(i, 'button', true);
+      c.addEventListener('click', function () {
+        flash(c, 'glow');
+        speak([picLine(i), storyLine(i)]);
+      });
+      els.wall.appendChild(c);
+    });
+    setTag('Halbzeit 1 · Die Geschichte');
+    els.lead.textContent = 'Schöne Bescherung 🎄';
+    show('wall');
+    publish();
+    speak(lead.concat([LINES.wall]));
+  }
+
+  /* read the whole story, the pictures light up one by one */
+  function readStory(nodes, first, done) {
+    var ep = epoch, i = 0;
+    (function next() {
+      if (ep !== epoch) return;
+      if (i >= STORY.length) { if (done) done(); return; }
+      var k = i;
+      i++;
+      flash(nodes[k], 'glow', 1600);
+      speak((k === 0 && first ? first : []).concat([picLine(k), storyLine(k)]), next);
+    })();
+  }
+
+  /* ---- the quizzes, shared ---- */
+  function showBar(ms) {
+    els.lockBar.classList.remove('hidden');
+    els.lockFill.style.transition = 'none';
+    els.lockFill.style.width = '100%';
+    void els.lockFill.offsetWidth;
+    els.lockFill.style.transition = 'width ' + ms + 'ms linear';
+    els.lockFill.style.width = '0%';
+  }
+
+  function choiceCards() { return els.choices.children; }
+
+  function questionLead() {
+    els.lead.textContent = quiz.kind === 'p' ? 'Welches Bild ist das?' : 'Welche Nummer hat das Bild?';
+  }
+
+  function quizTag() {
+    setTag(quiz && quiz.kind === 'n' || kindOf(pos) === 'nq'
+      ? 'Halbzeit 2 · Nummer ' + (pos - STEP_NUM + 1) + '/' + STORY.length + ' · ⭐ ' + stars
+      : 'Halbzeit 1 · Runde ' + pos + '/' + PIC_ROUNDS + ' · ⭐ ' + stars);
+  }
+
+  function startRound(kind, idx, keys, parts, lead, firstLines) {
+    quiz = { kind: kind, idx: idx, target: (kind === 'p' ? 'p' : 'n') + idx, keys: keys,
+             parts: parts, wrong: 0, locked: false, first: true };
+    els.choices.innerHTML = '';
+    els.choices.className = 'grid ' + (kind === 'p' ? 'pics' : 'nums');
+    keys.forEach(function (k) {
+      var n = parseInt(k.slice(1), 10), c;
+      if (kind === 'p') {
+        c = picEl(n, 'button', false);
+      } else {
+        c = document.createElement('button');
+        c.type = 'button';
+        c.className = 'numtile';
+        c.textContent = String(n + 1);
+      }
+      c.setAttribute('data-key', k);
+      c.addEventListener('click', function () { answer(k, c); });
+      els.choices.appendChild(c);
+    });
+    if (kind === 'n') els.focus.innerHTML = sceneSVG(idx);
+    quizTag();
+    questionLead();
+    show('ask');
+    publish();
+    speak(lead.concat(firstLines || [], parts));
+  }
+
+  /* ---- Halbzeit 1: Welches Bild ist das? ---- */
+  function enterPicQuiz(n, lead) {
+    var idx = picList[n];
+    startRound('p', idx, shuffle(['p0', 'p1', 'p2', 'p3']), [storyLine(idx)], lead,
+               n === 0 ? [LINES.picQ] : []);
+  }
+
+  /* ---- Halbzeit 2: Welche Nummer hat das Bild? ---- */
+  function enterNumQuiz(n, lead) {
+    var idx = numOrder[n];
+    startRound('n', idx, ['n0', 'n1', 'n2', 'n3'], [LINES.numQ], lead, []);
+  }
+
+  /* ---- a tap on one of the choices ---- */
+  function answer(key, card) {
+    if (!quiz || quiz.locked) return;
+    if (card.classList.contains('gone')) return;
+    if (key !== quiz.target) {
+      quiz.wrong++;
+      quiz.first = false;
+      streak = 0;
+      card.classList.remove('shake');
+      void card.offsetWidth;
+      card.classList.add('shake');
+      lockCards(card);
+      return;
+    }
+    clearTimers();
+    var q = quiz;
+    if (q.first) stars++;
+    goal();
+    celebrate(q.first ? 14 : 5);
+    els.win.innerHTML = '';
+    els.win.appendChild(picEl(q.idx, 'div', true));
+    els.lead.textContent = (q.first ? '⭐ ' : '') + cheer;
+    quizTag();
+    show('win');
+    quiz = null;
+    publish({ target: q.target });
+    var ep = epoch;
+    var winLines = q.kind === 'p' ? [storyLine(q.idx)] : [picLine(q.idx)];
+    var sayWin = function () {
+      var arm = afterSpeech(ep, nextStep);
+      speak([cheer].concat(winLines), arm);
+    };
+    sayWin();
+    els.win.onclick = function () { clearTimeout(timers.next); sayWin(); };
+  }
+
+  /* the pause after a wrong tap: no card takes a tap, a bar counts down */
+  function lockCards(card) {
+    var ms = LOCK_MS[Math.min(quiz.wrong, LOCK_MS.length) - 1];
+    clearTimers();
+    quiz.locked = true;
+    card.classList.add('dud');
+    if (quiz.wrong >= 2) dropOne();
+    els.choices.classList.add('locked');
+    showBar(ms);
+    show('locked');
+    var left = Math.round(ms / 1000);
+    els.lead.textContent = 'Schau genau … ' + left;
+    timers.tick = setInterval(function () {
+      left--;
+      if (left <= 0) { clearInterval(timers.tick); timers.tick = null; return; }
+      els.lead.textContent = 'Schau genau … ' + left;
+    }, 1000);
+    timers.lock = setTimeout(unlockCards, ms);
+    showFeedback('Nochmal 🙂');
+    speak([RETRY[(quiz.wrong - 1) % RETRY.length]].concat(quiz.parts));
+    publish();
+  }
+
+  /* after two wrong taps one wrong choice leaves, if three or more are left */
+  function dropOne() {
+    var cards = choiceCards(), left = [], i;
+    for (i = 0; i < cards.length; i++) {
+      var k = cards[i].getAttribute('data-key');
+      if (k !== quiz.target && !cards[i].classList.contains('gone') && !cards[i].classList.contains('dud')) left.push(cards[i]);
+    }
+    var all = 0;
+    for (i = 0; i < cards.length; i++) if (!cards[i].classList.contains('gone')) all++;
+    if (left.length < 1 || all <= 2) return;
+    var go = left[Math.floor(Math.random() * left.length)];
+    go.classList.add('gone');
+    go.setAttribute('aria-hidden', 'true');
+  }
+
+  function unlockCards() {
+    if (!quiz) return;
+    clearTimers();
+    quiz.locked = false;
+    els.choices.classList.remove('locked');
+    var cards = choiceCards();
+    for (var i = 0; i < cards.length; i++) cards[i].classList.remove('dud');
+    questionLead();
+    show('ask');
+    publish();
+  }
+
+  /* ---- Halbzeit 2: put the four pictures in order ---- */
+  function slotNodes() { return els.slots.children; }
+
+  function enterOrder(n, lead, halftime) {
+    ord = { round: n, next: 0, wrong: 0, clean: true, locked: false };
+    els.slots.innerHTML = '';
+    for (var i = 0; i < STORY.length; i++) {
+      var s = document.createElement('div');
+      s.className = 'slot';
+      s.textContent = String(i + 1);
+      els.slots.appendChild(s);
+    }
+    els.tray.innerHTML = '';
+    var order;
+    do { order = shuffle([0, 1, 2, 3]); } while (order.join('') === '0123');
+    order.forEach(function (k) {
+      var c = picEl(k, 'button', false);
+      c.addEventListener('click', function () { orderTap(k, c); });
+      els.tray.appendChild(c);
+    });
+    setTag('Halbzeit 2 · Reihenfolge ' + (n + 1) + '/' + ORDER_ROUNDS + ' · ⭐ ' + stars);
+    els.lead.textContent = 'Was kommt zuerst?';
+    show('order');
+    publish();
+    if (halftime) { showFeedback('Halbzeit! ⏱'); celebrate(30); }
+    var opening = n === 0 ? [LINES.order] : [];
+    speak(lead.concat(halftime ? [LINES.half] : [], opening, [orderAsk(0)]));
+  }
+
+  function orderTap(k, card) {
+    if (!ord || ord.locked || card.classList.contains('placed')) return;
+    if (k !== ord.next) {
+      ord.wrong++;
+      ord.clean = false;
+      streak = 0;
+      flash(card, 'shake', 400);
+      card.classList.add('dud');
+      ord.locked = true;
+      els.tray.classList.add('locked');
+      var want = ord.next;
+      var hint = ord.wrong >= 2;
+      var lines = [RETRY[(ord.wrong - 1) % RETRY.length], orderAsk(want)];
+      if (hint) lines.push(storyLine(want));
+      speak(lines);
+      showFeedback('Nochmal 🙂');
+      timers.lock = setTimeout(function () {
+        if (!ord) return;
+        ord.locked = false;
+        els.tray.classList.remove('locked');
+        card.classList.remove('dud');
+        if (hint) {
+          var right = els.tray.querySelector('[data-pic="' + want + '"]');
+          if (right) right.classList.add('hint');
+        }
+      }, ORDER_LOCK_MS);
+      publish();
+      return;
+    }
+    /* right one: it moves into its numbered slot */
+    clearTimeout(timers.lock);
+    card.classList.remove('hint');
+    card.classList.add('placed');
+    var slot = slotNodes()[k];
+    slot.textContent = '';
+    slot.className = 'slot full';
+    slot.innerHTML = sceneSVG(k) + '<span class="badge">' + (k + 1) + '</span>';
+    flash(slot, 'glow');
+    ord.next++;
+    ord.wrong = 0;
+    if (ord.next >= STORY.length) { orderDone(); return; }
+    els.lead.textContent = 'Was kommt danach?';
+    publish();
+    speak([numWord(k), storyLine(k), orderAsk(ord.next)]);
+  }
+
+  function orderDone() {
+    if (ord.clean) stars++;
+    goal();
+    celebrate(ord.clean ? 24 : 10);
+    els.lead.textContent = (ord.clean ? '⭐ ' : '') + cheer + ' 🎄';
+    setTag('Halbzeit 2 · Reihenfolge ' + (ord.round + 1) + '/' + ORDER_ROUNDS + ' · ⭐ ' + stars);
+    show('orderdone');
+    publish({ target: null });
+    readStory(slotNodes(), [cheer]);
+  }
+
+  /* ---- goal, finish ---- */
+  function goal() {
+    footballs++;
+    streak++;
+    save();
+    renderScore(true);
+    var toast = $('feedback');
+    if (toast) toast.remove();
+    if (streak > 0 && streak % 5 === 0) {
+      showFeedback('Super-Serie! 🔥');
+      cheer = LINES.fire;
+    } else {
+      var next;
+      do { next = PRAISE[Math.floor(Math.random() * PRAISE.length)]; } while (next === cheer);
+      cheer = next;
+    }
+  }
+
+  function finish() {
+    pos = TOTAL;
+    save();
+    renderProgress();
+    epoch++;
+    clearTimers();
+    quiz = null;
+    ord = null;
+    show('none');
+    els.endScore.textContent = '⚽ ' + footballs + '   ⭐ ' + stars;
+    els.endOverlay.classList.remove('hidden');
+    celebrate(50);
+    window.__game.state = 'end';
+    speak(LINES.end);
+  }
+
+  function jumpTo(p) {
+    streak = 0;
+    newRun();
+    enterStep(p, { halftime: p === STEP_ORD });
+  }
+
+  /* ================= Wiring ================= */
+  els.playBtn.addEventListener('click', function () {
+    audioReady();               /* iOS: the audio has to start inside this tap */
+    if (hasTTS) pickVoice();
+    els.startOverlay.remove();
+    preload(phraseList());
+    prefix = [LINES.intro];
+    enterStep(pos);
+  });
+
+  els.readAllBtn.addEventListener('click', function () { readStory(els.wall.children); });
+  els.wallNextBtn.addEventListener('click', function () { enterStep(1); });
+  els.hearBtn.addEventListener('click', function () {
+    if (quiz) speak(quiz.parts);
+    else if (ord) speak([orderAsk(ord.next)]);
+  });
+  els.againBtn.addEventListener('click', function () { readStory(slotNodes()); });
+  els.nextBtn.addEventListener('click', nextStep);
+  els.playAgainBtn.addEventListener('click', function () { jumpTo(0); });
+
+  els.half1Btn.addEventListener('click', function () { jumpTo(0); });
+  els.half2Btn.addEventListener('click', function () { jumpTo(STEP_ORD); });
+  els.settingsBtn.addEventListener('click', function () {
+    els.settingsPanel.classList.toggle('hidden');
+  });
+  els.resetBtn.addEventListener('click', function () {
+    if (confirm('Alle Fußbälle löschen und neu anfangen?')) {
+      footballs = 0;
+      renderScore(false);
+      jumpTo(0);
+    }
+  });
+
+  window.__game = { state: 'start', step: pos, kind: kindOf(pos), half: half(pos),
+                    target: null, wrong: 0, stars: 0, options: [] };
+
+  newRun();
+  renderScore(false);
+  renderProgress();
+})();
+</script>
+</body>
+</html>
